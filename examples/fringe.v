@@ -10,30 +10,30 @@ Local Open Scope term_scope.
 
 Fixpoint level n :=
   match n with
-  | O => <{ Inl 0 }>
-  | S n' => let t := level n' in <{ Inr (t, t) }>
+  | O => <{ `"Leaf" 0 }>
+  | S n' => let t := level n' in <{ `"Node" (t, t) }>
   end.
 
 Example iter :=
   <{ fun ("f", "t") =>
        let fix "go" "t" :=
          match "t" with
-         | Inl "x" => "f" "x"
-         | Inr ("l", "r") => "go" "l"; "go" "r"
+         | `"Leaf" "x" => "f" "x"
+         | `"Node" ("l", "r") => "go" "l"; "go" "r"
          end
        in
        "go" "t" }>.
 
 Example persistent_it :=
   <{ fun "t" =>
-       let "f" "x" := shift (fun "k" => Inr ("x", "k")) in
-       fun () => reset (iter ("f", "t"); Inl ()) }>.
+       let "f" "x" := shift (fun "k" => `"Cons" ("x", "k")) in
+       fun () => reset (iter ("f", "t"); `"Nil") }>.
 
 Example ephemeral_it :=
   <{ fun "t" =>
        let "r" := ref () in
        let "f" "x" := shift (fun "k" => "r" <- "k"; Inr "x") in
-       let _ := "r" <- fun () => reset (iter ("f", "t"); Inl ()) in
+       "r" <- (fun () => reset (iter ("f", "t"); Inl ()));
        fun () => !"r" () }>.
 
 Definition eval_persistent_it (fuel : nat) (t : expr) :=
@@ -43,7 +43,7 @@ Definition eval_ephemeral_it (fuel : nat) (t : expr) :=
   eval_comp_to_list_int fuel
   <{ let fix "to_list" "it" :=
        match by ("it" ()) with
-       | Inl _ => []
+       | Inl () => []
        | Inr "x" => "x" :: by ("to_list" "it")
        end
      in

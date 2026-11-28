@@ -9,104 +9,104 @@ Local Open Scope string_scope.
 Local Open Scope term_scope.
 
 Example stern_brocot :=
-  <{ fun _ =>
+  <{ fun () =>
        let fix "go" `("a", "b", "x", "y") :=
          let "m" := "a" + "x" in
          let "n" := "b" + "y" in
-         let "t1" _ := "go" `("a", "b", "m", "n") in
-         let "t2" _ := "go" `("m", "n", "x", "y") in
-         Inr `(("m", "n"), "t1", "t2")
+         let "t1" () := "go" `("a", "b", "m", "n") in
+         let "t2" () := "go" `("m", "n", "x", "y") in
+         `"Node" `(("m", "n"), "t1", "t2")
        in
        "go" `(0, 1, 1, 0) }>.
 
 Example level :=
   let fix go i n :=
     match n with
-    | O => <{ fun _ => Inl () }>
-    | S n' => let t := go (i + 1) n' in <{ fun _ => Inr `(i, t, t) }>
+    | O => <{ fun () => `"Leaf" }>
+    | S n' => let t := go (i + 1) n' in <{ fun () => `"Node" `(i, t, t) }>
     end
   in
   go 0.
 
 Example breadth_it_queue :=
-  <{ fun "t" _ =>
+  <{ fun "t" () =>
        let "Queue" := Queue in
        let "q" := "Queue".`"create" () in
-       let _ := "Queue".`"push" ("t", "q") in
-       let fix "go" _ :=
-         if by ("Queue".`"is_empty" "q") then Inl ()
+       "Queue".`"push" ("t", "q");
+       let fix "go" () :=
+         if by ("Queue".`"is_empty" "q") then `"Nil"
          else
-           let "t" := by ("Queue".`"pop" "q") () in
+           let "t" := "Queue".`"pop" "q" in
+           let "t" := "t" () in
            match "t" with
-           | Inl _ => "go" ()
-           | Inr `("x", "t1", "t2") =>
-               let _ := "Queue".`"push" ("t1", "q") in
-               let _ := "Queue".`"push" ("t2", "q") in
-               Inr ("x", "go")
+           | `"Leaf" => "go" ()
+           | `"Node" `("x", "t1", "t2") =>
+               "Queue".`"push" ("t1", "q");
+               "Queue".`"push" ("t2", "q");
+               `"Cons" ("x", "go")
            end
        in
        "go" () }>.
 
 Example breadth_it_dcont :=
-  <{ fun "t" _ =>
+  <{ fun "t" () =>
        let "DelayedTree" := DelayedTree in
        let "f" `("x", "t1", "t2") :=
-         control (fun "k" => Inr ("x", fun _ => prompt ("k" (); "t1" (); "t2" (); Inl ())))
+         control (fun "k" => `"Cons" ("x", fun () => prompt ("k" (); "t1" (); "t2" (); `"Nil")))
        in
-       let "k" := "DelayedTree".`"fold" `("f", (), "t") in
-       prompt ("k" (); Inl ()) }>.
+       let "t" := "DelayedTree".`"fold" `((), "f", "t") in
+       prompt ("t" (); `"Nil") }>.
 
 Example breadth_it_effect :=
-  <{ fun "t" _ =>
+  <{ fun "t" () =>
        let "DelayedTree" := DelayedTree in
        let "f" "args" := perform (`"Yield" "args") in
-       let "k" := "DelayedTree".`"fold" `("f", (), "t") in
-       let fix "go" "k" :=
-         shallow handle ("k" (); Inl ()) with
+       let "t" := "DelayedTree".`"fold" `((), "f", "t") in
+       let fix "go" "t" :=
+         shallow handle ("t" (); `"Nil") with
          | `"Yield" `("x", "t1", "t2"), "k" =>
-             let "it" _ := "go" (fun _ => "k" (); "t1" (); "t2" (); Inl ()) in
-             Inr ("x", "it")
+             `"Cons" ("x", fun () => "go" (fun () => "k" (); "t1" (); "t2" ()))
          end
        in
-       "go" "k" }>.
+       "go" "t" }>.
 
 Example depth_it_stack :=
-  <{ fun "t" _ =>
+  <{ fun "t" () =>
        let "Stack" := Stack in
        let "s" := "Stack".`"create" () in
-       let _ := "Stack".`"push" ("t", "s") in
-       let fix "go" _ :=
-         if by ("Stack".`"is_empty" "s") then Inl ()
+       "Stack".`"push" ("t", "s");
+       let fix "go" () :=
+         if by ("Stack".`"is_empty" "s") then `"Nil"
          else
-           let "t" := by ("Stack".`"pop" "s") () in
+           let "t" := "Stack".`"pop" "s" in
+           let "t" := "t" () in
            match "t" with
-           | Inl _ => "go" ()
-           | Inr `("x", "t1", "t2") =>
-               let _ := "Stack".`"push" ("t2", "s") in
-               let _ := "Stack".`"push" ("t1", "s") in
-               Inr ("x", "go")
+           | `"Leaf" => "go" ()
+           | `"Node" `("x", "t1", "t2") =>
+               "Stack".`"push" ("t2", "s");
+               "Stack".`"push" ("t1", "s");
+               `"Cons" ("x", "go")
            end
        in
        "go" () }>.
 
 Example depth_it_dcont :=
-  <{ fun "t" _ =>
+  <{ fun "t" () =>
        let "DelayedTree" := DelayedTree in
-       let "f" "x" := shift (fun "k" => Inr ("x", "k")) in
-       reset ("DelayedTree".`"iter" ("f", "t"); Inl ()) }>.
+       let "f" "x" := shift (fun "k" => `"Cons" ("x", "k")) in
+       reset ("DelayedTree".`"iter" ("f", "t"); `"Nil") }>.
 
 Example depth_it_effect :=
-  <{ fun "t" _ =>
+  <{ fun "t" () =>
        let "DelayedTree" := DelayedTree in
        let "f" "x" := perform (`"Yield" "x") in
-       handle ("DelayedTree".`"iter" ("f", "t"); Inl ()) with
-       | `"Yield" "x", "k" => Inr ("x", "k")
+       handle ("DelayedTree".`"iter" ("f", "t"); `"Nil") with
+       | `"Yield" "x", "k" => `"Cons" ("x", "k")
        end }>.
 
 Definition eval_it {A} (f : val -> option A) (candidate : expr) (fuel : nat) (n : Z) (t : expr) :=
-  deep_eval_comp_to_list f fuel
-  <{ let "DelayedList" := DelayedList in
-     let `{"take"; "to_list"; .._} := "DelayedList" in
+  eval_comp_to_list_of f fuel
+  <{ let `{"take"; "to_list"; .._} := DelayedList in
      let "it" := candidate t in
      let "it" := "take" (n, "it") in
      "to_list" "it" }>.
