@@ -151,6 +151,18 @@ Example Map :=
          let fix "go" ("acc", "m") :=
            match "m" with
            | `"Leaf" => "acc"
+           | `"Node" `("l", _, "v", "r", _) =>
+               let "acc" := "go" ("acc", "l") in
+               let "acc" := "f" ("acc", "v") in
+               "go" ("acc", "r")
+           end
+         in
+         "go" ("z", "m")
+       in
+       let "fold_lefti" `("f", "z", "m") :=
+         let fix "go" ("acc", "m") :=
+           match "m" with
+           | `"Leaf" => "acc"
            | `"Node" `("l", "k", "v", "r", _) =>
                let "acc" := "go" ("acc", "l") in
                let "acc" := "f" `("acc", "k", "v") in
@@ -160,6 +172,18 @@ Example Map :=
          "go" ("z", "m")
        in
        let "fold_right" `("f", "z", "m") :=
+         let fix "go" ("m", "acc") :=
+           match "m" with
+           | `"Leaf" => "acc"
+           | `"Node" `("l", _, "v", "r", _) =>
+               let "acc" := "go" ("r", "acc") in
+               let "acc" := "f" ("v", "acc") in
+               "go" ("l", "acc")
+           end
+         in
+         "go" ("m", "z")
+       in
+       let "fold_righti" `("f", "z", "m") :=
          let fix "go" ("m", "acc") :=
            match "m" with
            | `"Leaf" => "acc"
@@ -208,6 +232,15 @@ Example Map :=
          let fix "go" "m" :=
            match "m" with
            | `"Leaf" => ()
+           | `"Node" `("l", _, "v", "r", _) => "go" "l"; "f" "v"; "go" "r"
+           end
+         in
+         "go" "m"
+       in
+       let "iteri" ("f", "m") :=
+         let fix "go" "m" :=
+           match "m" with
+           | `"Leaf" => ()
            | `"Node" `("l", "k", "v", "r", _) => "go" "l"; "f" ("k", "v"); "go" "r"
            end
          in
@@ -223,9 +256,12 @@ Example Map :=
         ; "remove"
         ; "pop_min_binding"
         ; "fold_left"
+        ; "fold_lefti"
         ; "fold_right"
+        ; "fold_righti"
         ; "bindings_append"
         ; "bindings"
         ; "cardinal"
         ; "map"
-        ; "iter" } }>.
+        ; "iter"
+        ; "iteri" } }>.
