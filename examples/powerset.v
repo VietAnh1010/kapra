@@ -12,12 +12,10 @@ Example powerset_filter :=
   <{ fun "xs" =>
        let "List" := List in
        let "r" := ref [] in
-       let "f" "_" := shift (fun "k" => "k" true; "k" false) in
-       let _ :=
-         reset
-           (let "s" := "List".`"filter" ("f", "xs") in
-            "r" <- "s" :: !"r")
-       in
+       let "f" _ := shift (fun "k" => "k" true; "k" false) in
+       reset
+         (let "s" := "List".`"filter" ("f", "xs") in
+          "r" <- "s" :: !"r");
        !"r" }>.
 
 Example powerset_fold_right :=
@@ -28,11 +26,9 @@ Example powerset_fold_right :=
          let "b" := shift (fun "k" => "k" true; "k" false) in
          if "b" then "x" :: "s" else "s"
        in
-       let _ :=
-         reset
-           (let "s" := "List".`"fold_right" `("f", [], "xs") in
-            "r" <- "s" :: !"r")
-       in
+       reset
+         (let "s" := "List".`"fold_right" `("f", [], "xs") in
+          "r" <- "s" :: !"r");
        !"r" }>.
 
 Example powerset_fold_left :=
@@ -43,16 +39,14 @@ Example powerset_fold_left :=
          let "b" := shift (fun "k" => "k" true; "k" false) in
          if "b" then "x" :: "s" else "s"
        in
-       let _ :=
-         reset
-           (let "s" := "List".`"fold_left" `("f", [], "xs") in
-            "r" <- "s" :: !"r")
-       in
+       reset
+         (let "s" := "List".`"fold_left" `("f", [], "xs") in
+          "r" <- "s" :: !"r");
        !"r" }>.
 
 Definition eval_powerset (candidate : expr) (fuel : nat) (xs : list Z) :=
-  deep_eval_comp_to_list val_to_list_int fuel <{ candidate {list_int_to_expr xs} }>.
+  eval_comp_to_list_of val_to_list_int fuel <{ candidate {list_int_to_expr xs} }>.
 
 Time Compute (eval_powerset powerset_filter 1010 (range 0 4)).
-Time Compute (eval_powerset powerset_fold_left 1010 (range 0 4)).
 Time Compute (eval_powerset powerset_fold_right 1010 (range 0 4)).
+Time Compute (eval_powerset powerset_fold_left 1010 (range 0 4)).

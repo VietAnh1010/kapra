@@ -1,5 +1,5 @@
 From Stdlib Require Import List String ZArith.
-From shift_reset.core Require Import syntax syntax_notation coerce val.
+From shift_reset.core Require Import syntax syntax_notation coerce.
 From examples Require Import common.
 Import ListNotations.
 
@@ -38,7 +38,7 @@ Example prefixes_dcont :=
        prompt ("go" "xs") }>.
 
 Definition eval_prefixes (candidate : expr) (fuel : nat) (xs : list Z) :=
-  deep_eval_comp_to_list val_to_list_int fuel <{ candidate {list_int_to_expr xs} }>.
+  eval_comp_to_list_of val_to_list_int fuel <{ candidate {list_int_to_expr xs} }>.
 
 Time Compute (eval_prefixes prefixes_cont 100 []).
 Time Compute (eval_prefixes prefixes_cont 100 [0]).
