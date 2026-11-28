@@ -7,22 +7,22 @@ Local Open Scope term_scope.
 
 Example Map :=
   <{ fun "K" =>
-       let "empty" := Inl () in
+       let "empty" := `"Leaf" in
        let "is_empty" "m" :=
          match "m" with
-         | Inl _ => true
-         | Inr _ => false
+         | `"Leaf" => true
+         | `"Node" _ => false
          end
        in
        let "member" ("k", "m") :=
          let fix "go" "m" :=
            match "m" with
-           | Inl _ => false
-           | Inr `("l", "k'", _, "r", _) =>
+           | `"Leaf" => false
+           | `"Node" `("l", "k'", _, "r", _) =>
                match by ("K".`"compare" ("k", "k'")) with
-               | `"Lt" _ => "go" "l"
-               | `"Eq" _ => true
-               | `"Gt" _ => "go" "r"
+               | `"Lt" => "go" "l"
+               | `"Eq" => true
+               | `"Gt" => "go" "r"
                end
            end
          in
@@ -31,12 +31,12 @@ Example Map :=
        let "find" ("k", "m") :=
          let fix "go" "m" :=
            match "m" with
-           | Inl _ => Inl ()
-           | Inr `("l", "k'", "v", "r", _) =>
+           | `"Leaf" => Inl ()
+           | `"Node" `("l", "k'", "v", "r", _) =>
                match by ("K".`"compare" ("k", "k'")) with
-               | `"Lt" _ => "go" "l"
-               | `"Eq" _ => Inr "v"
-               | `"Gt" _ => "go" "r"
+               | `"Lt" => "go" "l"
+               | `"Eq" => Inr "v"
+               | `"Gt" => "go" "r"
                end
            end
          in
@@ -44,26 +44,25 @@ Example Map :=
        in
        let "height" "m" :=
          match "m" with
-         | Inl _ => 0
-         | Inr `(_, _, _, _, "h") => "h"
+         | `"Leaf" => 0
+         | `"Node" `(_, _, _, _, "h") => "h"
          end
        in
        let "node" `("l", "k", "v", "r") :=
-         let "hl" := "height" "l" in
-         let "hr" := "height" "r" in
-         Inr `("l", "k", "v", "r", by (if "hl" > "hr" then "hl" else "hr") + 1)
+         let "lh" := "height" "l" in
+         let "rh" := "height" "r" in
+         `"Node" `("l", "k", "v", "r", by (if "lh" > "rh" then "lh" else "rh") + 1)
        in
        let "ne_unnode" "m" :=
          match "m" with
-         | Inl _ => raise (`"Empty" ())
-         | Inr `("l", "k", "v", "r", _) => `("l", "k", "v", "r")
+         | `"Leaf" => raise `"Empty"
+         | `"Node" `("l", "k", "v", "r", _) => `("l", "k", "v", "r")
          end
        in
-       let "balance" "args" :=
-         let `("l", "k", "v", "r") := "args" in
-         let "hl" := "height" "l" in
-         let "hr" := "height" "r" in
-         if "hl" > "hr" + 2 then
+       let "balance" `("l", "k", "v", "r") :=
+         let "lh" := "height" "l" in
+         let "rh" := "height" "r" in
+         if "lh" > "rh" + 2 then
            let `("ll", "lk", "lv", "lr") := "ne_unnode" "l" in
            if by ("height" "ll") >= by ("height" "lr") then
              let "lr'" := "node" `("lr", "k", "v", "r") in
@@ -74,7 +73,7 @@ Example Map :=
              let "lrr'" := "node" `("lrr", "k", "v", "r") in
              "node" `("lrl'", "lrk", "lrv", "lrr'")
          else
-           if "hr" > "hl" + 2 then
+           if "rh" > "lh" + 2 then
              let `("rl", "rk", "rv", "rr") := "ne_unnode" "r" in
              if by ("height" "rr") >= by ("height" "rl") then
                let "rl'" := "node" `("l", "k", "v", "rl") in
@@ -84,76 +83,75 @@ Example Map :=
                let "rll'" := "node" `("l", "k", "v", "rll") in
                let "rlr'" := "node" `("rlr", "rk", "rv", "rr") in
                "node" `("rll'", "rlk", "rlv", "rlr'")
-           else "node" "args"
+           else "node" `("l", "k", "v", "r")
        in
-       let "singleton" ("k", "v") := Inr `(Inl (), "k", "v", Inl (), 1) in
+       let "singleton" ("k", "v") := `"Node" `(`"Leaf", "k", "v", `"Leaf", 1) in
        let "is_singleton" "m" :=
          match "m" with
-         | Inr `(Inl _, _, _, Inl _, _) => true
+         | `"Node" `(`"Leaf", _, _, `"Leaf", _) => true
          | _ => false
          end
        in
        let "add" `("k", "v", "m") :=
          let fix "go" "m" :=
            match "m" with
-           | Inl _ => "singleton" ("k", "v")
-           | Inr `("l", "k'", "v'", "r", "h") =>
+           | `"Leaf" => "singleton" ("k", "v")
+           | `"Node" `("l", "k'", "v'", "r", "h") =>
                match by ("K".`"compare" ("k", "k'")) with
-               | `"Lt" _ => "balance" `(by ("go" "l"), "k'", "v'", "r")
-               | `"Eq" _ => Inr `("l", "k", "v", "r", "h")
-               | `"Gt" _ => "balance" `("l", "k'", "v'", by ("go" "r"))
+               | `"Lt" => "balance" `(by ("go" "l"), "k'", "v'", "r")
+               | `"Eq" => `"Node" `("l", "k", "v", "r", "h")
+               | `"Gt" => "balance" `("l", "k'", "v'", by ("go" "r"))
                end
            end
          in
          "go" "m"
        in
-       let fix "min_binding_remove_aux" `("l", "k", "v", "r") :=
+       let fix "pop_min_binding_aux" `("l", "k", "v", "r") :=
          match "l" with
-         | Inl _ => (("k", "v"), "r")
-         | Inr `("ll", "lk", "lv", "lr", _) =>
-             let ("b", "l'") := "min_binding_remove_aux" `("ll", "lk", "lv", "lr") in
-             ("b", by ("balance" `("l'", "k", "v", "r")))
+         | `"Leaf" => (("k", "v"), "r")
+         | `"Node" `("ll", "lk", "lv", "lr", _) =>
+             let ("b", "l") := "pop_min_binding_aux" `("ll", "lk", "lv", "lr") in
+             ("b", by ("balance" `("l", "k", "v", "r")))
          end
        in
-       let "min_binding_remove" "m" :=
+       let "pop_min_binding" "m" :=
          match "m" with
-         | Inl _ => (Inl (), Inl ())
-         | Inr `("l", "k", "v", "r", _) =>
-             let ("b", "m'") := "min_binding_remove_aux" `("l", "k", "v", "r") in
-             (Inr "b", "m'")
+         | `"Leaf" => Inl ()
+         | `"Node" `("l", "k", "v", "r", _) =>
+             Inr (by ("pop_min_binding_aux" `("l", "k", "v", "r")))
          end
        in
-       let "link" ("m1", "m2") :=
+       let "glue" ("m1", "m2") :=
          match "m1" with
-         | Inl _ => "m2"
-         | Inr _ =>
+         | `"Leaf" => "m2"
+         | `"Node" _ =>
              match "m2" with
-             | Inl _ => "m1"
-             | Inr `("l2", "k2", "v2", "r2", _) =>
-                 let (("k", "v"), "m2'") := "min_binding_remove_aux" `("l2", "k2", "v2", "r2") in
-                 "balance" `("m1", "k", "v", "m2'")
+             | `"Leaf" => "m1"
+             | `"Node" `("l", "k", "v", "r", _) =>
+                 let (("k'", "v'"), "m2") := "pop_min_binding_aux" `("l", "k", "v", "r") in
+                 "balance" `("m1", "k'", "v'", "m2")
              end
          end
        in
        let "remove" ("k", "m") :=
          let fix "go" "m" :=
            match "m" with
-           | Inl _ => Inl ()
-           | Inr `("l", "k'", "v", "r", _) =>
+           | `"Leaf" => `"Leaf"
+           | `"Node" `("l", "k'", "v", "r", _) =>
                match by ("K".`"compare" ("k", "k'")) with
-               | `"Lt" _ => "balance" `(by ("go" "l"), "k'", "v", "r")
-               | `"Eq" _ => "link" ("l", "r")
-               | `"Gt" _ => "balance" `("l", "k'", "v", by ("go" "r"))
+               | `"Lt" => "balance" `(by ("go" "l"), "k'", "v", "r")
+               | `"Eq" => "glue" ("l", "r")
+               | `"Gt" => "balance" `("l", "k'", "v", by ("go" "r"))
                end
            end
          in
          "go" "m"
        in
-       let "fold_left" ("f", "z", "m") :=
+       let "fold_left" `("f", "z", "m") :=
          let fix "go" ("acc", "m") :=
            match "m" with
-           | Inl _ => "acc"
-           | Inr `("l", "k", "v", "r", _) =>
+           | `"Leaf" => "acc"
+           | `"Node" `("l", "k", "v", "r", _) =>
                let "acc" := "go" ("acc", "l") in
                let "acc" := "f" `("acc", "k", "v") in
                "go" ("acc", "r")
@@ -161,11 +159,11 @@ Example Map :=
          in
          "go" ("z", "m")
        in
-       let "fold_right" ("f", "z", "m") :=
+       let "fold_right" `("f", "z", "m") :=
          let fix "go" ("m", "acc") :=
            match "m" with
-           | Inl _ => "acc"
-           | Inr `("l", "k", "v", "r", _) =>
+           | `"Leaf" => "acc"
+           | `"Node" `("l", "k", "v", "r", _) =>
                let "acc" := "go" ("r", "acc") in
                let "acc" := "f" `("k", "v", "acc") in
                "go" ("l", "acc")
@@ -175,31 +173,33 @@ Example Map :=
        in
        let fix "bindings_append" ("m", "bs") :=
          match "m" with
-         | Inl _ => "bs"
-         | Inr `("l", "k", "v", "r", _) => "bindings_append" ("l", ("k", "v") :: by ("bindings_append" ("r", "bs")))
+         | `"Leaf" => "bs"
+         | `"Node" `("l", "k", "v", "r", _) =>
+             "bindings_append" ("l", ("k", "v") :: by ("bindings_append" ("r", "bs")))
          end
        in
        let fix "bindings" "m" :=
          match "m" with
-         | Inl _ => []
-         | Inr `("l", "k", "v", "r", _) => "bindings_append" ("l", ("k", "v") :: by ("bindings" "r"))
+         | `"Leaf" => []
+         | `"Node" `("l", "k", "v", "r", _) =>
+             "bindings_append" ("l", ("k", "v") :: by ("bindings" "r"))
          end
        in
        let fix "cardinal" "m" :=
          match "m" with
-         | Inl _ => 0
-         | Inr `("l", _, _, "r", _) => by ("cardinal" "l") + 1 + by ("cardinal" "r")
+         | `"Leaf" => 0
+         | `"Node" `("l", _, _, "r", _) => by ("cardinal" "l") + 1 + by ("cardinal" "r")
          end
        in
        let "map" ("f", "m") :=
          let fix "go" "m" :=
            match "m" with
-           | Inl _ => Inl ()
-           | Inr `("l", "k", "v", "r", "h") =>
+           | `"Leaf" => `"Leaf"
+           | `"Node" `("l", "k", "v", "r", "h") =>
                let "l'" := "go" "l" in
                let "v'" := "f" "v" in
                let "r'" := "go" "r" in
-               Inr `("l'", "k", "v'", "r'", "h")
+               `"Node" `("l'", "k", "v'", "r'", "h")
            end
          in
          "go" "m"
@@ -207,8 +207,8 @@ Example Map :=
        let "iter" ("f", "m") :=
          let fix "go" "m" :=
            match "m" with
-           | Inl _ => ()
-           | Inr `("l", _, "v", "r", _) => "go" "l"; "f" "v"; "go" "r"
+           | `"Leaf" => ()
+           | `"Node" `("l", "k", "v", "r", _) => "go" "l"; "f" ("k", "v"); "go" "r"
            end
          in
          "go" "m"
@@ -221,7 +221,7 @@ Example Map :=
         ; "is_singleton"
         ; "add"
         ; "remove"
-        ; "min_binding_remove"
+        ; "pop_min_binding"
         ; "fold_left"
         ; "fold_right"
         ; "bindings_append"
