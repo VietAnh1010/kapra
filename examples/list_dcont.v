@@ -29,6 +29,21 @@ Example copy :=
        | "x" :: "xs'" => "x" :: by ("go" "xs'")
        end }>.
 
+Example append_dcont :=
+  <{ fun ("xs", "ys") =>
+       let fix "go" "xs" :=
+         match "xs" with
+         | [] => shift (fun "k" => "k")
+         | "x" :: "xs'" =>
+             let "r" := "go" "xs'" in
+             "x" :: "r"
+         end
+       in
+       by (reset ("go" "xs")) "ys" }>.
+
+Example append :=
+  <{ (by List).`"append" }>.
+
 Example reverse_dcont :=
   <{ fun "xs" =>
        let fix "go" "xs" :=
@@ -49,12 +64,10 @@ Example reverse_while :=
        let "List" := List in
        let "in" := ref "xs" in
        let "out" := ref [] in
-       let _ :=
-         while not (by ("List".`"is_empty" !"in")) do
-           let ("x", "xs'") := "List".`"ne_uncons" !"in" in
-           "in" <- "xs'";
-           "out" <- "x" :: !"out"
-       in
+       (while not (by ("List".`"is_empty" !"in")) do
+          let ("x", "xs'") := "List".`"ne_uncons" !"in" in
+          "in" <- "xs'";
+          "out" <- "x" :: !"out");
        !"out" }>.
 
 Example reverse_taba :=
@@ -72,8 +85,21 @@ Example reverse_taba :=
 Definition eval_fun (candidate : expr) (fuel : nat) (xs : list Z) :=
   eval_comp_to_list_int fuel <{ candidate {list_int_to_expr xs} }>.
 
+Definition eval_fun2 (candidate : expr) (fuel : nat) (xs ys : list Z) :=
+  eval_comp_to_list_int fuel <{ candidate ({list_int_to_expr xs}, {list_int_to_expr ys}) }>.
+
 Time Compute (eval_fun copy 1010 (range 0 1000)).
 Time Compute (eval_fun copy_dcont 2003 (range 0 1000)).
+
+Compute (eval_fun2 append 3 [] [69]).
+Compute (eval_fun2 append 4 [1] [69]).
+Compute (eval_fun2 append 5 [1; 2] [69]).
+Compute (eval_fun2 append_dcont 4 [] [69]).
+Compute (eval_fun2 append_dcont 5 [1] [69]).
+Compute (eval_fun2 append_dcont 6 [1; 2] [69]).
+Time Compute (sum.map (@List.length _) (eval_fun2 append 12800 (range 0 12710) [])).
+Time Compute (sum.map (@List.length _) (eval_fun2 append_dcont 12800 (range 0 12710) [])).
+
 Time Compute (eval_fun reverse 1010 (range 0 1000)).
 Time Compute (eval_fun reverse_dcont 2003 (range 0 1000)).
 Time Compute (eval_fun reverse_while 1010 (range 0 1000)).
