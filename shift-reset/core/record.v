@@ -64,6 +64,6 @@ Fixpoint record_pop (l : ident) (r : record) : option (val * record) :=
       match ident_compare l l' with
       | Lt => None
       | Eq => Some (v, r')
-      | Gt => let+ '(v', r') := record_pop l r' in (v', RecordCons l' v r')
+      | Gt => let+ '(v', r'') := record_pop l r' in (v', RecordCons l' v r'')
       end
   end.

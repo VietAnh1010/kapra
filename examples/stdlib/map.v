@@ -110,8 +110,8 @@ Example Map :=
          match "l" with
          | `"Leaf" => (("k", "v"), "r")
          | `"Node" `("ll", "lk", "lv", "lr", _) =>
-             let ("b", "l") := "pop_min_binding_aux" `("ll", "lk", "lv", "lr") in
-             ("b", by ("balance" `("l", "k", "v", "r")))
+             let ("b", "l'") := "pop_min_binding_aux" `("ll", "lk", "lv", "lr") in
+             ("b", by ("balance" `("l'", "k", "v", "r")))
          end
        in
        let "pop_min_binding" "m" :=
@@ -128,8 +128,8 @@ Example Map :=
              match "m2" with
              | `"Leaf" => "m1"
              | `"Node" `("l", "k", "v", "r", _) =>
-                 let (("k'", "v'"), "m2") := "pop_min_binding_aux" `("l", "k", "v", "r") in
-                 "balance" `("m1", "k'", "v'", "m2")
+                 let (("k'", "v'"), "m2'") := "pop_min_binding_aux" `("l", "k", "v", "r") in
+                 "balance" `("m1", "k'", "v'", "m2'")
              end
          end
        in

@@ -52,12 +52,12 @@ used for several types (`v` for `val` and `variant`). Number a name only when
 one clause would bind it twice (`PRecordCons l p1 p2`, but
 `RecordNil, RecordCons l _ _`).
 
-A new value for a name in scope keeps the name when it updates an old value
-that is no longer used: the environment after a match, the heap after a write,
-or an inner `fix` parameter (`go i t`). Otherwise it takes a prime: a subterm
-(`VsCons v vs'`), a new meaning (`Some v'`, read from the reference `v`), or an
-update whose old value is still used (`let i' := f i`). Exception: a subterm in
-a `positive` pattern keeps the name (`p1~0 => reverse_append p1 p2~0`).
+A new value keeps the old name when it takes the old value's role and the old
+value is not used again (`let* r := add_field l v r`, `let "xs" := "xs" ()`,
+`go i t`). Otherwise it takes a prime: a part (`VsCons v vs'`,
+`'(v, r') := record_pop l r`), a mapped copy (`let "l'" := "go" "l"`), a new
+meaning (`Some v'` read from `v`), or an update whose old value is still used
+(`let i' := f i`). A subterm in a `positive` pattern keeps the name (`p1~0`).
 
 A lemma stating the equation of one clause of a function is named
 `fold_unfold_<function>_<constructors>`, constructors in match order
