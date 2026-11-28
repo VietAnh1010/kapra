@@ -21,7 +21,7 @@ Example fib_it_dcont :=
        in
        reset ("go" (0, 1)) }>.
 
-Example eval_fib (candidate : expr) (fuel : nat) (n : Z) :=
+Definition eval_fib (candidate : expr) (fuel : nat) (n : Z) :=
   eval_comp_to_list_int fuel
   <{ let `{"take"; "to_list"; .._} := DelayedList in
      let "it" := "take" (n, candidate) in

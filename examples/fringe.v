@@ -1,7 +1,7 @@
 From Stdlib Require Import List String ZArith.
-From shift_reset.core Require Import syntax syntax_notation coerce val.
+From shift_reset.core Require Import syntax syntax_notation coerce.
 From examples Require Import common.
-From examples.stdlib Require Import delayed_list delayed_tree queue stack.
+From examples.stdlib Require Import delayed_list.
 Import ListNotations.
 
 Local Open Scope Z_scope.
