@@ -63,7 +63,8 @@ Example breadth_it_effect :=
        let "f" "args" := perform (`"Yield" "args") in
        let "t" := "DelayedTree".`"fold" `((), "f", "t") in
        let fix "go" "t" :=
-         shallow handle ("t" (); `"Nil") with
+         shallow handle ("t" ()) with
+         | return () => `"Nil"
          | `"Yield" `("x", "t1", "t2"), "k" =>
              `"Cons" ("x", fun () => "go" (fun () => "k" (); "t1" (); "t2" ()))
          end
@@ -100,7 +101,8 @@ Example depth_it_effect :=
   <{ fun "t" () =>
        let "DelayedTree" := DelayedTree in
        let "f" "x" := perform (`"Yield" "x") in
-       handle ("DelayedTree".`"iter" ("f", "t"); `"Nil") with
+       handle ("DelayedTree".`"iter" ("f", "t")) with
+       | return () => `"Nil"
        | `"Yield" "x", "k" => `"Cons" ("x", "k")
        end }>.
 
