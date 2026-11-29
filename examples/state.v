@@ -6,19 +6,22 @@ Local Open Scope Z_scope.
 Local Open Scope string_scope.
 Local Open Scope term_scope.
 
-Example get := <{ fun _ => shift (fun "k" => fun "s" => by ("k" "s") "s") }>.
-Example put := <{ fun "s" => shift (fun "k" => fun _ => by ("k" ()) "s") }>.
+Example get :=
+  <{ fun () => shift (fun "k" => fun "s" => by ("k" "s") "s") }>.
 
-Example eval_state :=
+Example put :=
+  <{ fun "s" => shift (fun "k" => fun _ => by ("k" ()) "s") }>.
+
+Example run_state :=
   <{ fun ("m", "s") => by (reset (let "v" := "m" () in fun "s" => ("v", "s"))) "s" }>.
 
 Example ex1 :=
-  <{ fun _ =>
+  <{ fun () =>
        let "v1" := get () in
-       let _ := put ("v1" + 10) in
+       put ("v1" + 10);
        let "v2" := get () in
-       let _ := put ("v2" * 2) in
+       put ("v2" * 2);
        let "v3" := get () in
        `("v1", "v2", "v3") }>.
 
-Compute (eq_refl : eval_comp 100 <{ eval_state (ex1, 5) }> = eval_comp 1 <{ `(5, 15, 30), 30 }>).
+Compute (eq_refl : eval_comp 100 <{ run_state (ex1, 5) }> = eval_comp 1 <{ `(5, 15, 30), 30 }>).

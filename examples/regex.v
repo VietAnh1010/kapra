@@ -1,4 +1,4 @@
-From Stdlib Require Import Ascii List String ZArith.
+From Stdlib Require Import List String ZArith.
 From shift_reset.core Require Import syntax syntax_notation coerce.
 From shift_reset.interpreter Require Import interpreter.
 From examples Require Import common.
@@ -9,10 +9,10 @@ Local Open Scope string_scope.
 Local Open Scope term_scope.
 
 Example fail :=
-  <{ fun _ => perform (`"Fail" ()) }>.
+  <{ fun () => perform `"Fail" }>.
 
 Example flip :=
-  <{ fun _ => perform (`"Flip" ()) }>.
+  <{ fun () => perform `"Flip" }>.
 
 Example ndfa :=
   <{ fix "go" ("r", "l") :=
@@ -30,7 +30,8 @@ Example ndfa :=
            if "b" then "go" ("r1", "l") else "go" ("r2", "l")
        | `"Star" "r'" =>
            let "b" := flip () in
-           if "b" then "l" else
+           if "b" then "l"
+           else
              let "l" := "go" ("r'", "l") in
              "go" ("r", "l")
        end }>.
@@ -40,19 +41,18 @@ Example accept :=
        let "counter" := ref 0 in
        let "answer" :=
          try
-           (handle
-              (let "l" := ndfa "args" in
-               "counter" <- !"counter" + 1;
-               match "l" with
-               | [] => raise (`"Accept" ())
-               | _ :: _ => '"no"
-               end)
-            with
-            | `"Fail" _, _ => '"no"
-            | `"Flip" _, "k" => "k" true; "k" false
+           (handle (ndfa "args") with
+            | return "l" =>
+                "counter" <- !"counter" + 1;
+                match "l" with
+                | [] => raise `"Accept"
+                | _ :: _ => '"no"
+                end
+            | `"Fail", _ => '"no"
+            | `"Flip", "k" => "k" true; "k" false
             end)
          with
-         | `"Accept" _ => '"yes"
+         | `"Accept" => '"yes"
          end
        in
        "answer", !"counter" }>.
@@ -82,22 +82,11 @@ Definition eval_accept (fuel : nat) (r : regex Z) (l : list Z) :=
 Definition test_accept (fuel : nat) (r : regex Z) (l : list Z) (t : comp) :=
   eval_accept fuel r l = eval_comp 1 t.
 
-Module Tests.
-  Example regex_1 := Concat (Char 67) (Char 69).
-  Example list_1_1 := [0].
-  Example list_1_2 := [67; 69].
-  Compute (eq_refl : test_accept 1000 regex_1 list_1_1 <{ '"no", 0 }>).
-  Compute (eq_refl : test_accept 1000 regex_1 list_1_2 <{ '"yes", 1 }>).
+Compute (eq_refl : test_accept 1000 (Concat (Char 67) (Char 69)) [0] <{ '"no", 0 }>).
+Compute (eq_refl : test_accept 1000 (Concat (Char 67) (Char 69)) [67; 69] <{ '"yes", 1 }>).
 
-  Example regex_2 := Star (Concat (Char 7) (Char 12)).
-  Example list_2_1 : list Z := [].
-  Example list_2_2 := [7].
-  Example list_2_3 := [7; 12].
-  Example list_2_4 := [7; 12; 7].
-  Example list_2_5 := [7; 12; 7; 12].
-  Compute (eval_accept 1000 regex_2 list_2_1).
-  Compute (eval_accept 1000 regex_2 list_2_2).
-  Compute (eval_accept 1000 regex_2 list_2_3).
-  Compute (eval_accept 1000 regex_2 list_2_4).
-  Compute (eval_accept 1000 regex_2 list_2_5).
-End Tests.
+Compute (eq_refl : test_accept 1000 (Star (Concat (Char 7) (Char 12))) [] <{ '"yes", 1 }>).
+Compute (eq_refl : test_accept 1000 (Star (Concat (Char 7) (Char 12))) [7] <{ '"no", 1 }>).
+Compute (eq_refl : test_accept 1000 (Star (Concat (Char 7) (Char 12))) [7; 12] <{ '"yes", 2 }>).
+Compute (eq_refl : test_accept 1000 (Star (Concat (Char 7) (Char 12))) [7; 12; 7] <{ '"no", 2 }>).
+Compute (eq_refl : test_accept 1000 (Star (Concat (Char 7) (Char 12))) [7; 12; 7; 12] <{ '"yes", 3 }>).

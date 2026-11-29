@@ -20,17 +20,18 @@ Example do_toss :=
             "r1" + "r2") }>.
 
 Example toss :=
-  <{ fun "x" =>
-       reset
-         (let "r" := do_toss "x" in
-          if "r" then 1 else 0) }>.
+  <{ fun "x" => reset (let "r" := do_toss "x" in if "r" then 1 else 0) }>.
 
-Example run_toss x :=
+Definition eval_toss (fuel : nat) (x : Z) :=
+  eval_comp fuel
   <{ let "x" := ref x in
      let "r" := toss "x" in
      !"x", "r" }>.
 
-Compute (eval_comp 4 (run_toss 0)).
+Definition test_toss (fuel : nat) (x : Z) (t : comp) :=
+  eval_toss fuel x = eval_comp 1 t.
+
+Compute (eq_refl : test_toss 4 0 <{ 2, 1 }>).
 
 Example do_toss_n :=
   <{ fun ("n", "x") =>
@@ -44,14 +45,12 @@ Example do_toss_n :=
        "go" "n" }>.
 
 Example toss_n :=
-  <{ fun "args" =>
-       reset
-         (let "r" := do_toss_n "args" in
-          if "r" then 1 else 0) }>.
+  <{ fun "args" => reset (let "r" := do_toss_n "args" in if "r" then 1 else 0) }>.
 
-Example run_toss_n n x :=
+Definition eval_toss_n (fuel : nat) (n x : Z) :=
+  eval_comp fuel
   <{ let "x" := ref x in
      let "r" := toss_n (n, "x") in
      !"x", "r" }>.
 
-Time Compute (eval_comp 100 (run_toss_n 15 0)).
+Time Compute (eval_toss_n 100 15 0).
