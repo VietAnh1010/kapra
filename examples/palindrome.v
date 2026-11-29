@@ -1,6 +1,6 @@
 From Stdlib Require Import List String ZArith.
 From shift_reset.core Require Import syntax syntax_notation coerce.
-From shift_reset.interpreter Require Import interpreter error.
+From shift_reset.interpreter Require Import interpreter.
 From examples Require Import common.
 Import ListNotations.
 

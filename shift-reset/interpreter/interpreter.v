@@ -374,8 +374,7 @@ Definition interpret_for (interpret : comp_interpreter) (b : binder) (d : direct
     end
   in go (Z.to_nat (z + 1)) i1.
 
-Definition apply_val (interpret : comp_interpreter) (dispatch : prim_dispatcher) (k : kont)
-  (v1 v2 : val) : irh_monad val :=
+Definition apply_val (interpret : comp_interpreter) (dispatch : prim_dispatcher) (k : kont) (v1 v2 : val) : irh_monad val :=
   let* a := iv_monad_to_irh_monad (unwrap_applicable v1) in
   match a with
   | AFun p c rho =>
@@ -397,8 +396,7 @@ Definition apply_val (interpret : comp_interpreter) (dispatch : prim_dispatcher)
   | AMKHandle mk cs rho => try (invoke_metakont interpret mk v2) >>= unwind_handle interpret cs rho k
   end.
 
-Definition apply_val_with_barrier (interpret : comp_interpreter) (dispatch : prim_dispatcher)
-  (v1 v2 : val) : ivh_monad val :=
+Definition apply_val_with_barrier (interpret : comp_interpreter) (dispatch : prim_dispatcher) (v1 v2 : val) : ivh_monad val :=
   irh_monad_to_ivh_monad (apply_val interpret dispatch KNil v1 v2).
 
 Definition interpret_comp'_aux (interpret : comp_interpreter) (dispatch : prim_dispatcher) : comp -> env -> kont -> irh_monad val :=
