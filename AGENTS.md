@@ -60,7 +60,7 @@ meaning (`Some v'` read from `v`), or an update whose old value is still used
 (`let i' := f i`). A subterm in a `positive` pattern keeps the name (`p1~0`).
 
 A lemma stating the equation of one clause of a function is named
-`fold_unfold_<function>_<constructors>`, constructors in match order
+`fold_unfold_<function>_<constructors>`, constructors in argument order
 (`fold_unfold_match_pattern_PPair_VPair`).
 
 ## Code style
