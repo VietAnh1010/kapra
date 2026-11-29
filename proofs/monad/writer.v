@@ -3,8 +3,7 @@ From shift_reset.monad Require Import signatures signatures_laws writer.
 Lemma map_id {W A} (m : writer W A) :
   map (fun x => x) m = m.
 Proof.
-  cbv.
-  destruct m as [m].
+  cbv. destruct m as [m]. f_equal.
   destruct m as [x w].
   reflexivity.
 Qed.
@@ -29,8 +28,7 @@ Module MakeLaws (W : Monoid) (WLaws : MonoidLaws W) (MSig : MakeSig W).
   Lemma bind_pure_l {A B} (x : A) (f : A -> writer W.t B) :
     bind (pure x) f = f x.
   Proof.
-    cbv.
-    destruct (f x) as [m].
+    cbv. destruct (f x) as [m]. f_equal.
     destruct m as [y w].
     rewrite -> combine_empty_l.
     reflexivity.
@@ -39,8 +37,7 @@ Module MakeLaws (W : Monoid) (WLaws : MonoidLaws W) (MSig : MakeSig W).
   Lemma bind_pure_r {A} (m : writer W.t A) :
     bind m pure = m.
   Proof.
-    cbv.
-    destruct m as [m].
+    cbv. destruct m as [m]. f_equal.
     destruct m as [x w].
     rewrite -> combine_empty_r.
     reflexivity.

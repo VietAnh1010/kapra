@@ -54,7 +54,7 @@ Proof. cbv. reflexivity. Qed.
 
 Lemma apply_pure_r {R A B} (m : lc_monad R (A -> B)) (x : A) :
   apply m (pure x) = map (fun f => f x) m.
-Proof. cbv. destruct m as [m]. reflexivity. Qed.
+Proof. cbv. reflexivity. Qed.
 
 Lemma map_apply {R A B C} (f : B -> C) (m1 : lc_monad R (A -> B)) (m2 : lc_monad R A) :
   map f (apply m1 m2) = apply (map (fun g x => f (g x)) m1) m2.

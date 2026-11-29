@@ -42,7 +42,7 @@ Qed.
 Lemma bind_assoc {E S A B C} (m : es_monad E S A) (f : A -> es_monad E S B) (g : B -> es_monad E S C) :
   bind (bind m f) g = bind m (fun x => bind (f x) g).
 Proof.
-  compute. f_equal.
+  cbv. f_equal.
   apply functional_extensionality. intros s.
   destruct m as [m].
   destruct (m s) as [m' s'].

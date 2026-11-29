@@ -8,9 +8,9 @@ Proof.
   intros [m]. cbn. f_equal.
   apply functional_extensionality. intros s.
   destruct (m s) as [m' s'].
-  destruct m' as [| x m'].
+  destruct m' as [| x m''].
   - reflexivity.
-  - rewrite -> (IH m').
+  - rewrite -> (IH m'').
     reflexivity.
 Qed.
 
@@ -21,9 +21,9 @@ Proof.
   intros [m]. cbn. f_equal.
   apply functional_extensionality. intros s.
   destruct (m s) as [m' s'].
-  destruct m' as [| x m'].
+  destruct m' as [| x m''].
   - reflexivity.
-  - rewrite -> (IH m').
+  - rewrite -> (IH m'').
     reflexivity.
 Qed.
 
@@ -38,9 +38,9 @@ Proof.
   intros [m]. cbn. f_equal.
   apply functional_extensionality. intros s.
   destruct (m s) as [m' s'].
-  destruct m' as [| x m'].
+  destruct m' as [| x m''].
   - reflexivity.
-  - rewrite -> (IH m').
+  - rewrite -> (IH m'').
     reflexivity.
 Qed.
 
@@ -51,10 +51,10 @@ Proof.
   intros [m1] m2. cbn. f_equal.
   apply functional_extensionality. intros s.
   destruct (m1 s) as [m1' s'].
-  destruct m1' as [| x m1'].
+  destruct m1' as [| x m1''].
   - destruct m2 as [m2]. cbn.
     reflexivity.
-  - rewrite -> (IH m1' m2).
+  - rewrite -> (IH m1'' m2).
     reflexivity.
 Qed.
 
@@ -65,10 +65,10 @@ Proof.
   intros [m1] m2. cbn. f_equal.
   apply functional_extensionality. intros s.
   destruct (m1 s) as [m1' s'].
-  destruct m1' as [| x m1'].
+  destruct m1' as [| x m1''].
   - destruct m2 as [m2]. cbn.
     reflexivity.
-  - rewrite -> (IH m1' m2).
+  - rewrite -> (IH m1'' m2).
     reflexivity.
 Qed.
 
@@ -79,12 +79,12 @@ Proof.
   intros [m1] m2. cbn. f_equal.
   apply functional_extensionality. intros s.
   destruct (m1 s) as [m1' s'].
-  destruct m1' as [| f m1'].
+  destruct m1' as [| f m1''].
   - destruct m2 as [m2]. cbn.
     reflexivity.
-  - rewrite -> (IH m1' m2).
+  - rewrite -> (IH m1'' m2).
     rewrite <- combine_assoc.
-    destruct (combine (map f m3) (apply m1' m3)) as [m]. cbn.
+    destruct (combine (map f m3) (apply m1'' m3)) as [m]. cbn.
     reflexivity.
 Qed.
 
@@ -95,12 +95,12 @@ Proof.
   intros [m1] m2. cbn. f_equal.
   apply functional_extensionality. intros s.
   destruct (m1 s) as [m1' s'].
-  destruct m1' as [| x m1'].
+  destruct m1' as [| x m1''].
   - destruct m2 as [m2]. cbn.
     reflexivity.
-  - rewrite -> (IH m1' m2).
+  - rewrite -> (IH m1'' m2).
     rewrite <- combine_assoc.
-    destruct (combine (f x) (bind m1' f)) as [m]. cbn.
+    destruct (combine (f x) (bind m1'' f)) as [m]. cbn.
     reflexivity.
 Qed.
 
@@ -136,10 +136,10 @@ Proof.
   intros [m]. cbn. f_equal.
   apply functional_extensionality. intros s.
   destruct (m s) as [m' s'].
-  destruct m' as [| x m'].
+  destruct m' as [| x m''].
   - reflexivity.
-  - rewrite -> (IH m').
-    destruct m' as [m']. cbn.
+  - rewrite -> (IH m'').
+    destruct m'' as [m'']. cbn.
     reflexivity.
 Qed.
 
@@ -150,10 +150,10 @@ Proof.
   intros [m]. cbn. f_equal.
   apply functional_extensionality. intros s.
   destruct (m s) as [m' s'].
-  destruct m' as [| x m'].
+  destruct m' as [| x m''].
   - reflexivity.
-  - rewrite <- (IH m').
+  - rewrite <- (IH m'').
     rewrite <- bind_combine_distr.
-    destruct (combine (f x) (bind m' f)) as [m'']. cbn.
+    destruct (combine (f x) (bind m'' f)) as [m''']. cbn.
     reflexivity.
 Qed.

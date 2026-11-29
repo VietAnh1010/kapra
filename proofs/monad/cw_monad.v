@@ -13,7 +13,6 @@ Module MakeLaws (W : Monoid) (WLaws : MonoidLaws W) (MSig : MakeSig W).
     @reset R R' (reset m) = reset m.
   Proof.
     cbv. f_equal.
-    apply functional_extensionality. intros k.
     destruct m as [m].
     destruct (m (fun x => (x, W.empty))) as [x w].
     rewrite -> combine_empty_r.

@@ -1,611 +1,440 @@
-From Stdlib Require Import Ascii Bool List String Qcanon ZArith.
-From shift_reset.core Require Import syntax env ident loc record tuple.
+From Stdlib Require Import Ascii Bool String Qcanon ZArith.
+From shift_reset.core Require Import syntax env ident loc record vals.
 From shift_reset.monad Require Import es_monad.
-From shift_reset.interpreter Require builtin op.
-From shift_reset.interpreter Require Import interpreter array error iheap imonad pattern unwrap.
-Import ESMonadNotations ListNotations.
+From shift_reset.interpreter Require op prim.
+From shift_reset.interpreter Require Import error iheap imonad interpreter pattern record unwrap.
+Import ESMonadNotations.
 
 Local Open Scope Z_scope.
 Local Open Scope es_monad_scope.
 Local Open Scope lazy_bool_scope.
 
-Lemma fold_unfold_interpret_tuple_term_TTupleNil :
-  forall (self : val_interpreter)
-         (e : env),
-    interpret_tuple_term self TTupleNil e =
-    pure TupleNil.
+Lemma fold_unfold_interpret_exprs_EsNil :
+  forall (interpret : expr_interpreter)
+         (rho : env),
+    interpret_exprs interpret EsNil rho = pure VsNil.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_tuple_term_TTupleCons :
-  forall (self : val_interpreter)
-         (t1 : val_term)
-         (t2 : tuple_term)
-         (e : env),
-    interpret_tuple_term self (TTupleCons t1 t2) e =
-    let* v := self t1 e in
-    TupleCons v <$> interpret_tuple_term self t2 e.
+Lemma fold_unfold_interpret_exprs_EsCons :
+  forall (interpret : expr_interpreter)
+         (e : expr)
+         (es' : exprs)
+         (rho : env),
+    interpret_exprs interpret (EsCons e es') rho =
+    let* v := interpret e rho in
+    VsCons v <$> interpret_exprs interpret es' rho.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_record_term_TRecordNil :
-  forall (self : val_interpreter)
-         (e : env),
-    interpret_record_term self TRecordNil e =
-    pure RecordNil.
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_record_term_TRecordRest :
-  forall (self : val_interpreter)
-         (t' : val_term)
-         (e : env),
-    interpret_record_term self (TRecordRest t') e =
-    let* v := self t' e in
-    iv_monad_to_ivh_monad (unwrap_vrecord v).
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_record_term_TRecordConsPun :
-  forall (self : val_interpreter)
-         (l : ident)
-         (t' : record_term)
-         (e : env),
-    interpret_record_term self (TRecordConsPun l t') e =
-    match env_find l e with
-    | None => throw (Name_error (ident_car l))
-    | Some v => RecordCons l v <$> interpret_record_term self t' e
-    end.
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_record_term_TRecordCons :
-  forall (self : val_interpreter)
-         (l : ident)
-         (t1 : val_term)
-         (t2 : record_term)
-         (e : env),
-    interpret_record_term self (TRecordCons l t1 t2) e =
-    let* v := self t1 e in
-    RecordCons l v <$> interpret_record_term self t2 e.
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_array_term_TArrayNil :
-  forall (self : val_interpreter)
-         (e : env),
-    interpret_array_term self TArrayNil e =
-    pure (O, []).
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_array_term_TArrayCons :
-  forall (self : val_interpreter)
-         (t1 : val_term)
-         (t2 : array_term)
-         (e : env),
-    interpret_array_term self (TArrayCons t1 t2) e =
-    let* v := self t1 e in
-    let+ '(n, vs) := interpret_array_term self t2 e in
-    (S n, v :: vs).
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_val_term_TVVar :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_expr_EVar :
+  forall (interpret : comp_interpreter_with_barrier)
          (x : ident)
-         (e : env),
-    interpret_val_term self (TVVar x) e =
-    match env_find x e with
+         (rho : env),
+    interpret_expr interpret (EVar x) rho =
+    match env_find x rho with
     | None => throw (Name_error (ident_car x))
     | Some v => pure v
     end.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVTt :
-  forall (self : interpreter)
-         (e : env),
-    interpret_val_term self TVTt e =
-    pure VTt.
+Lemma fold_unfold_interpret_expr_ETt :
+  forall (interpret : comp_interpreter_with_barrier)
+         (rho : env),
+    interpret_expr interpret ETt rho = pure VTt.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVInt :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_expr_EInt :
+  forall (interpret : comp_interpreter_with_barrier)
          (z : Z)
-         (e : env),
-    interpret_val_term self (TVInt z) e =
-    pure (VInt z).
+         (rho : env),
+    interpret_expr interpret (EInt z) rho = pure (VInt z).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVFloat :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_expr_EFloat :
+  forall (interpret : comp_interpreter_with_barrier)
          (q : Qc)
-         (e : env),
-    interpret_val_term self (TVFloat q) e =
-    pure (VFloat q).
+         (rho : env),
+    interpret_expr interpret (EFloat q) rho = pure (VFloat q).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVTrue :
-  forall (self : interpreter)
-         (e : env),
-    interpret_val_term self TVTrue e =
-    pure VTrue.
+Lemma fold_unfold_interpret_expr_ETrue :
+  forall (interpret : comp_interpreter_with_barrier)
+         (rho : env),
+    interpret_expr interpret ETrue rho = pure VTrue.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVFalse :
-  forall (self : interpreter)
-         (e : env),
-    interpret_val_term self TVFalse e =
-    pure VFalse.
+Lemma fold_unfold_interpret_expr_EFalse :
+  forall (interpret : comp_interpreter_with_barrier)
+         (rho : env),
+    interpret_expr interpret EFalse rho = pure VFalse.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVChar :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_expr_EChar :
+  forall (interpret : comp_interpreter_with_barrier)
          (a : ascii)
-         (e : env),
-    interpret_val_term self (TVChar a) e =
-    pure (VChar a).
+         (rho : env),
+    interpret_expr interpret (EChar a) rho = pure (VChar a).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVString :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_expr_EString :
+  forall (interpret : comp_interpreter_with_barrier)
          (s : string)
-         (e : env),
-    interpret_val_term self (TVString s) e =
-    pure (VString s).
+         (rho : env),
+    interpret_expr interpret (EString s) rho = pure (VString s).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVAnd :
-  forall (self : interpreter)
-         (t1 t2 : val_term)
-         (e : env),
-    interpret_val_term self (TVAnd t1 t2) e =
-    let* v := interpret_val_term self t1 e in
-    let* b := iv_monad_to_ivh_monad (unwrap_vbool v) in
-    if b then interpret_val_term self t2 e else pure VFalse.
+Lemma fold_unfold_interpret_expr_EAnd :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e1 e2 : expr)
+         (rho : env),
+    interpret_expr interpret (EAnd e1 e2) rho =
+    let* v := interpret_expr interpret e1 rho in
+    let* b := iv_monad_to_ivh_monad (unwrap_bool v) in
+    if b then interpret_expr interpret e2 rho else pure VFalse.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVOr :
-  forall (self : interpreter)
-         (t1 t2 : val_term)
-         (e : env),
-    interpret_val_term self (TVOr t1 t2) e =
-    let* v := interpret_val_term self t1 e in
-    let* b := iv_monad_to_ivh_monad (unwrap_vbool v) in
-    if b then pure VTrue else interpret_val_term self t2 e.
+Lemma fold_unfold_interpret_expr_EOr :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e1 e2 : expr)
+         (rho : env),
+    interpret_expr interpret (EOr e1 e2) rho =
+    let* v := interpret_expr interpret e1 rho in
+    let* b := iv_monad_to_ivh_monad (unwrap_bool v) in
+    if b then pure VTrue else interpret_expr interpret e2 rho.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVFun :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_expr_EFun :
+  forall (interpret : comp_interpreter_with_barrier)
          (p : pattern)
-         (t' : term)
-         (e : env),
-    interpret_val_term self (TVFun p t') e =
-    pure (VFun p t' e).
+         (c : comp)
+         (rho : env),
+    interpret_expr interpret (EFun p c) rho = pure (VFun p c rho).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVFix :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_expr_EFix :
+  forall (interpret : comp_interpreter_with_barrier)
          (f : ident)
          (p : pattern)
-         (t' : term)
-         (e : env),
-    interpret_val_term self (TVFix f p t') e =
-    pure (VFix f p t' e).
+         (c : comp)
+         (rho : env),
+    interpret_expr interpret (EFix f p c) rho = pure (VFix f p c rho).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVFixMut :
-  forall (self : interpreter)
-         (t' : fix_mut_term)
+Lemma fold_unfold_interpret_expr_EFixMut :
+  forall (interpret : comp_interpreter_with_barrier)
+         (ds : fix_mut_defs)
          (f : ident)
-         (e : env),
-    interpret_val_term self (TVFixMut t' f) e =
-    pure (VFixMut t' f e).
+         (rho : env),
+    interpret_expr interpret (EFixMut ds f) rho = pure (VFixMut ds f rho).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVPair :
-  forall (self : interpreter)
-         (t1 t2 : val_term)
-         (e : env),
-    interpret_val_term self (TVPair t1 t2) e =
-    let* v := interpret_val_term self t1 e in
-    VPair v <$> interpret_val_term self t2 e.
+Lemma fold_unfold_interpret_expr_EPair :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e1 e2 : expr)
+         (rho : env),
+    interpret_expr interpret (EPair e1 e2) rho =
+    let* v := interpret_expr interpret e1 rho in
+    VPair v <$> interpret_expr interpret e2 rho.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVFst :
-  forall (self : interpreter)
-         (t' : val_term)
-         (e : env),
-    interpret_val_term self (TVFst t') e =
-    let* v := interpret_val_term self t' e in
-    fst <$> iv_monad_to_ivh_monad (unwrap_vprod v).
+Lemma fold_unfold_interpret_expr_ETuple :
+  forall (interpret : comp_interpreter_with_barrier)
+         (es : exprs)
+         (rho : env),
+    interpret_expr interpret (ETuple es) rho =
+    VTuple <$> interpret_exprs (interpret_expr interpret) es rho.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVSnd :
-  forall (self : interpreter)
-         (t' : val_term)
-         (e : env),
-    interpret_val_term self (TVSnd t') e =
-    let* v := interpret_val_term self t' e in
-    snd <$> iv_monad_to_ivh_monad (unwrap_vprod v).
+Lemma fold_unfold_interpret_expr_ERecord :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e' : record_expr)
+         (rho : env),
+    interpret_expr interpret (ERecord e') rho =
+    VRecord <$> interpret_record_expr (interpret_expr interpret) e' rho.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVTuple :
-  forall (self : interpreter)
-         (t' : tuple_term)
-         (e : env),
-    interpret_val_term self (TVTuple t') e =
-    VTuple <$> interpret_tuple_term (interpret_val_term self) t' e.
+Lemma fold_unfold_interpret_expr_EFst :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e' : expr)
+         (rho : env),
+    interpret_expr interpret (EFst e') rho =
+    let* v := interpret_expr interpret e' rho in
+    fst <$> iv_monad_to_ivh_monad (unwrap_prod v).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVRecord :
-  forall (self : interpreter)
-         (t' : record_term)
-         (e : env),
-    interpret_val_term self (TVRecord t') e =
-    VRecord <$> interpret_record_term (interpret_val_term self) t' e.
+Lemma fold_unfold_interpret_expr_ESnd :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e' : expr)
+         (rho : env),
+    interpret_expr interpret (ESnd e') rho =
+    let* v := interpret_expr interpret e' rho in
+    snd <$> iv_monad_to_ivh_monad (unwrap_prod v).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVProjTuple :
-  forall (self : interpreter)
-         (t' : val_term)
-         (i : nat)
-         (e : env),
-    interpret_val_term self (TVProjTuple t' i) e =
-    let* v := interpret_val_term self t' e in
-    let* t := iv_monad_to_ivh_monad (unwrap_vtuple v) in
-    match tuple_get i t with
-    | None => throw (Invalid_argument "index out of bounds")
+Lemma fold_unfold_interpret_expr_EProjTuple :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e' : expr)
+         (n : nat)
+         (rho : env),
+    interpret_expr interpret (EProjTuple e' n) rho =
+    let* v := interpret_expr interpret e' rho in
+    let* '(Tuple vs) := iv_monad_to_ivh_monad (unwrap_tuple v) in
+    match vals_get n vs with
+    | None => throw (Invalid_argument "index out of bounds" (VInt (Z.of_nat n)))
     | Some v' => pure v'
     end.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVProjRecord :
-  forall (self : interpreter)
-         (t' : val_term)
+Lemma fold_unfold_interpret_expr_EProjRecord :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e' : expr)
          (l : ident)
-         (e : env),
-    interpret_val_term self (TVProjRecord t' l) e =
-    let* v := interpret_val_term self t' e in
-    let* r := iv_monad_to_ivh_monad (unwrap_vrecord v) in
+         (rho : env),
+    interpret_expr interpret (EProjRecord e' l) rho =
+    let* v := interpret_expr interpret e' rho in
+    let* r := iv_monad_to_ivh_monad (unwrap_record v) in
     match record_find l r with
     | None => throw (Name_error (ident_car l))
     | Some v' => pure v'
     end.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVInl :
-  forall (self : interpreter)
-         (t' : val_term)
-         (e : env),
-    interpret_val_term self (TVInl t') e =
-    VInl <$> interpret_val_term self t' e.
+Lemma fold_unfold_interpret_expr_EUpdateRecord :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e1 : expr)
+         (e2 : record_expr)
+         (rho : env),
+    interpret_expr interpret (EUpdateRecord e1 e2) rho =
+    let* v := interpret_expr interpret e1 rho in
+    let* r2 := interpret_record_expr (interpret_expr interpret) e2 rho in
+    let* r1 := iv_monad_to_ivh_monad (unwrap_record v) in
+    VRecord <$> iv_monad_to_ivh_monad (update_record r1 r2).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVInr :
-  forall (self : interpreter)
-         (t' : val_term)
-         (e : env),
-    interpret_val_term self (TVInr t') e =
-    VInr <$> interpret_val_term self t' e.
+Lemma fold_unfold_interpret_expr_EInl :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e' : expr)
+         (rho : env),
+    interpret_expr interpret (EInl e') rho = VInl <$> interpret_expr interpret e' rho.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVVariant :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_expr_EInr :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e' : expr)
+         (rho : env),
+    interpret_expr interpret (EInr e') rho = VInr <$> interpret_expr interpret e' rho.
+Proof. reflexivity. Qed.
+
+Lemma fold_unfold_interpret_expr_EVariant :
+  forall (interpret : comp_interpreter_with_barrier)
          (l : ident)
-         (t' : val_term)
-         (e : env),
-    interpret_val_term self (TVVariant l t') e =
-    VVariant l <$> interpret_val_term self t' e.
+         (e' : expr)
+         (rho : env),
+    interpret_expr interpret (EVariant l e') rho = VVariant l <$> interpret_expr interpret e' rho.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVRef :
-  forall (self : interpreter)
-         (t' : val_term)
-         (e : env),
-    interpret_val_term self (TVRef t') e =
-    let* v := interpret_val_term self t' e in
-    state (fun h => (VRef (iheap_next_loc h), iheap_alloc v h)).
+Lemma fold_unfold_interpret_expr_EEnum :
+  forall (interpret : comp_interpreter_with_barrier)
+         (l : ident)
+         (rho : env),
+    interpret_expr interpret (EEnum l) rho = pure (VEnum l).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVArray :
-  forall (self : interpreter)
-         (t' : array_term)
-         (e : env),
-    interpret_val_term self (TVArray t') e =
-    let* '(n, vs) := interpret_array_term (interpret_val_term self) t' e in
-    state (fun h => (VArray (iheap_next_loc h) (Z.of_nat n), array_of_list_alloc vs h)).
+Lemma fold_unfold_interpret_expr_ENil :
+  forall (interpret : comp_interpreter_with_barrier)
+         (rho : env),
+    interpret_expr interpret ENil rho = pure VNil.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVGet :
-  forall (self : interpreter)
-         (t' : val_term)
-         (e : env),
-    interpret_val_term self (TVGet t') e =
-    let* v := interpret_val_term self t' e in
-    let* l := iv_monad_to_ivh_monad (unwrap_vref v) in
+Lemma fold_unfold_interpret_expr_ECons :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e1 e2 : expr)
+         (rho : env),
+    interpret_expr interpret (ECons e1 e2) rho =
+    let* v := interpret_expr interpret e1 rho in
+    VCons v <$> interpret_expr interpret e2 rho.
+Proof. reflexivity. Qed.
+
+Lemma fold_unfold_interpret_expr_ERef :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e' : expr)
+         (rho : env),
+    interpret_expr interpret (ERef e') rho =
+    let* v := interpret_expr interpret e' rho in
+    VRef <$> state (iheap_alloc v).
+Proof. reflexivity. Qed.
+
+Lemma fold_unfold_interpret_expr_EArray :
+  forall (interpret : comp_interpreter_with_barrier)
+         (es : exprs)
+         (rho : env),
+    interpret_expr interpret (EArray es) rho =
+    let* vs := interpret_exprs (interpret_expr interpret) es rho in
+    let+ l := state (iheap_alloc_vals vs) in
+    VArray l (Z.of_nat (vals_length vs)).
+Proof. reflexivity. Qed.
+
+Lemma fold_unfold_interpret_expr_EGet :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e' : expr)
+         (rho : env),
+    interpret_expr interpret (EGet e') rho =
+    let* v := interpret_expr interpret e' rho in
+    let* l := iv_monad_to_ivh_monad (unwrap_ref v) in
     let* h := get in
     match iheap_read l h with
-    | None => throw (Memory_error "ref_get")
+    | None => throw (Memory_error v)
     | Some v' => pure v'
     end.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVSet :
-  forall (self : interpreter)
-         (t1 t2 : val_term)
-         (e : env),
-    interpret_val_term self (TVSet t1 t2) e =
-    let* v1 := interpret_val_term self t1 e in
-    let* v2 := interpret_val_term self t2 e in
-    let* l := iv_monad_to_ivh_monad (unwrap_vref v1) in
+Lemma fold_unfold_interpret_expr_ESet :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e1 e2 : expr)
+         (rho : env),
+    interpret_expr interpret (ESet e1 e2) rho =
+    let* v1 := interpret_expr interpret e1 rho in
+    let* v2 := interpret_expr interpret e2 rho in
+    let* l := iv_monad_to_ivh_monad (unwrap_ref v1) in
     let* h := get in
     match iheap_write l v2 h with
-    | None => throw (Memory_error "ref_set")
-    | Some h' => VTt <$ put h'
+    | None => throw (Memory_error v1)
+    | Some h => VTt <$ put h
     end.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVGetAt :
-  forall (self : interpreter)
-         (t1 t2 : val_term)
-         (e : env),
-    interpret_val_term self (TVGetAt t1 t2) e =
-    let* v1 := interpret_val_term self t1 e in
-    let* v2 := interpret_val_term self t2 e in
-    let* '(Array l z) := iv_monad_to_ivh_monad (unwrap_varray v1) in
-    let* i := iv_monad_to_ivh_monad (unwrap_vint v2) in
-    if (i <? 0) ||| (z <=? i) then
-      throw (Invalid_argument "index out of bounds")
-    else
-      let* h := get in
-      match iheap_read (loc_add l i) h with
-      | None => throw (Memory_error "array_get_at")
-      | Some v => pure v
-      end.
+Lemma fold_unfold_interpret_expr_EGetAt :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e1 e2 : expr)
+         (rho : env),
+    interpret_expr interpret (EGetAt e1 e2) rho =
+    let* v := interpret_expr interpret e1 rho in
+    interpret_expr interpret e2 rho >>= interpret_get_at v.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVSetAt :
-  forall (self : interpreter)
-         (t1 t2 t3 : val_term)
-         (e : env),
-    interpret_val_term self (TVSetAt t1 t2 t3) e =
-    let* v1 := interpret_val_term self t1 e in
-    let* v2 := interpret_val_term self t2 e in
-    let* v3 := interpret_val_term self t3 e in
-    let* '(Array l z) := iv_monad_to_ivh_monad (unwrap_varray v1) in
-    let* i := iv_monad_to_ivh_monad (unwrap_vint v2) in
+Lemma fold_unfold_interpret_expr_ESetAt :
+  forall (interpret : comp_interpreter_with_barrier)
+         (e1 e2 e3 : expr)
+         (rho : env),
+    interpret_expr interpret (ESetAt e1 e2 e3) rho =
+    let* v1 := interpret_expr interpret e1 rho in
+    let* v2 := interpret_expr interpret e2 rho in
+    let* v3 := interpret_expr interpret e3 rho in
+    let* '(Array l z) := iv_monad_to_ivh_monad (unwrap_array v1) in
+    let* i := iv_monad_to_ivh_monad (unwrap_int v2) in
     if (i <? 0) ||| (z <=? i) then
-      throw (Invalid_argument "index out of bounds")
+      throw (Invalid_argument "index out of bounds" v2)
     else
       let* h := get in
       match iheap_write (loc_add l i) v3 h with
-      | None => throw (Memory_error "array_set_at")
-      | Some h' => VTt <$ put h'
+      | None => throw (Memory_error v1)
+      | Some h => VTt <$ put h
       end.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVAssert :
-  forall (self : interpreter)
-         (t' : val_term)
-         (e : env),
-    interpret_val_term self (TVAssert t') e =
-    let* v := interpret_val_term self t' e in
-    let* b := iv_monad_to_ivh_monad (unwrap_vbool v) in
-    if b then pure VTt else throw (Assert_failure "").
+Lemma fold_unfold_interpret_expr_EUnOp :
+  forall (interpret : comp_interpreter_with_barrier)
+         (op : un_op)
+         (e' : expr)
+         (rho : env),
+    interpret_expr interpret (EUnOp op e') rho =
+    let* v := interpret_expr interpret e' rho in
+    iv_monad_to_ivh_monad (op.dispatch_un_op op v).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVOp1 :
-  forall (self : interpreter)
-         (op : op1)
-         (t' : val_term)
-         (e : env),
-    interpret_val_term self (TVOp1 op t') e =
-    let* v := interpret_val_term self t' e in
-    iv_monad_to_ivh_monad (op.dispatch_op1 op v).
+Lemma fold_unfold_interpret_expr_EBinOp :
+  forall (interpret : comp_interpreter_with_barrier)
+         (op : bin_op)
+         (e1 e2 : expr)
+         (rho : env),
+    interpret_expr interpret (EBinOp op e1 e2) rho =
+    let* v1 := interpret_expr interpret e1 rho in
+    let* v2 := interpret_expr interpret e2 rho in
+    iv_monad_to_ivh_monad (op.dispatch_bin_op op v1 v2).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVOp2 :
-  forall (self : interpreter)
-         (op : op2)
-         (t1 t2 : val_term)
-         (e : env),
-    interpret_val_term self (TVOp2 op t1 t2) e =
-    let* v1 := interpret_val_term self t1 e in
-    let* v2 := interpret_val_term self t2 e in
-    iv_monad_to_ivh_monad (op.dispatch_op2 op v1 v2).
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_val_term_TVBuiltin1 :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_expr_EPrim :
+  forall (interpret : comp_interpreter_with_barrier)
          (l : ident)
-         (t' : val_term)
-         (e : env),
-    interpret_val_term self (TVBuiltin1 l t') e =
-    let* f := iv_monad_to_ivh_monad (builtin.dispatch_builtin1 l) in
-    interpret_val_term self t' e >>= f.
+         (rho : env),
+    interpret_expr interpret (EPrim l) rho = pure (VPrim l).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVBuiltin2 :
-  forall (self : interpreter)
-         (l : ident)
-         (t1 t2 : val_term)
-         (e : env),
-    interpret_val_term self (TVBuiltin2 l t1 t2) e =
-    let* f := iv_monad_to_ivh_monad (builtin.dispatch_builtin2 l) in
-    let* v := interpret_val_term self t1 e in
-    interpret_val_term self t2 e >>= f v.
+Lemma fold_unfold_interpret_expr_EBy :
+  forall (interpret : comp_interpreter_with_barrier)
+         (c : comp)
+         (rho : env),
+    interpret_expr interpret (EBy c) rho = interpret c rho.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_val_term_TVBy :
-  forall (self : interpreter)
-         (t' : term)
-         (e : env),
-    interpret_val_term self (TVBy t') e =
-    irh_monad_to_ivh_monad (self t' e KNil).
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_val_term' :
-  forall (self : interpreter)
-         (t : val_term)
-         (e : env),
-    interpret_val_term' self t e =
-    ivh_monad_to_irh_monad (interpret_val_term self t e).
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_with_fix_mut_term_TFixMutLast :
-  forall (f : ident)
-         (p : pattern)
-         (t' : term)
-         (e : env),
-    with_fix_mut_term (TFixMutLast f p t') e =
-    ECons f (VFixMut (TFixMutLast f p t') f e) e.
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_with_fix_mut_term_TFixMutCons :
-  forall (f : ident)
-         (p : pattern)
-         (t1 : term)
-         (t2 : fix_mut_term)
-         (e : env),
-    with_fix_mut_term (TFixMutCons f p t1 t2) e =
-    with_fix_mut_term t2 (ECons f (VFixMut (TFixMutCons f p t1 t2) f e) e).
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_match_term_TMatchNil :
-  forall (self : interpreter)
-         (e : env)
+Lemma fold_unfold_interpret_match_cases_CasesNil :
+  forall (interpret : comp_interpreter)
+         (rho : env)
          (k : kont)
          (v : val),
-    interpret_match_term self TMatchNil e k v =
-    throw (IRRaise (Match_failure "interpret_match_term")).
+    interpret_match_cases interpret CasesNil rho k v = throw (IRRaise (Match_failure v)).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_match_term_TMatchCons :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_match_cases_CasesCons :
+  forall (interpret : comp_interpreter)
          (p : pattern)
-         (t1 : term)
-         (t2 : match_term)
-         (e : env)
+         (c : comp)
+         (cs' : match_cases)
+         (rho : env)
          (k : kont)
          (v : val),
-    interpret_match_term self (TMatchCons p t1 t2) e k v =
-    let* o := iv_monad_to_irh_monad (match_pattern p v e) in
-    match o with
-    | Some e' => self t1 e' k
-    | None => interpret_match_term self t2 e k v
+    interpret_match_cases interpret (CasesCons p c cs') rho k v =
+    match match_pattern p v rho with
+    | None => interpret_match_cases interpret cs' rho k v
+    | Some rho => interpret c rho k
     end.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_fix_mut_term_TFixMutLast :
-  forall (self : interpreter)
-         (f' : ident)
-         (p : pattern)
-         (t' : term)
-         (e : env)
+Lemma fold_unfold_interpret_try_cases_CasesNil :
+  forall (interpret : comp_interpreter)
+         (rho : env)
          (k : kont)
-         (f : ident)
          (v : val),
-    interpret_fix_mut_term self (TFixMutLast f' p t') e k f v =
-    if ident_eqb f f' then
-      let* e' := iv_monad_to_irh_monad (match_irrefutable_pattern p v e) in
-      self t' e' k
-    else throw (IRRaise (Name_error (ident_car f))).
+    interpret_try_cases interpret CasesNil rho k v = throw (IRRaise v).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_fix_mut_term_TFixMutCons :
-  forall (self : interpreter)
-         (f' : ident)
+Lemma fold_unfold_interpret_try_cases_CasesCons :
+  forall (interpret : comp_interpreter)
          (p : pattern)
-         (t1 : term)
-         (t2 : fix_mut_term)
-         (e : env)
-         (k : kont)
-         (f : ident)
-         (v : val),
-    interpret_fix_mut_term self (TFixMutCons f' p t1 t2) e k f v =
-    if ident_eqb f f' then
-      let* e' := iv_monad_to_irh_monad (match_irrefutable_pattern p v e) in
-      self t1 e' k
-    else interpret_fix_mut_term self t2 e k f v.
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_ret_term_TRetNone :
-  forall (self : interpreter)
-         (e : env)
+         (c : comp)
+         (cs' : try_cases)
+         (rho : env)
          (k : kont)
          (v : val),
-    interpret_ret_term self TRetNone e k v =
-    pure v.
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_ret_term_TRetSome :
-  forall (self : interpreter)
-         (p : pattern)
-         (t' : term)
-         (e : env)
-         (k : kont)
-         (v : val),
-    interpret_ret_term self (TRetSome p t') e k v =
-    let* e' := iv_monad_to_irh_monad (match_irrefutable_pattern p v e) in
-    self t' e' k.
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_exn_term_TExnLast :
-  forall (self : interpreter)
-         (p : pattern)
-         (t' : term)
-         (e : env)
-         (k : kont)
-         (v : val),
-    interpret_exn_term self (TExnLast p t') e k v =
-    let* o := iv_monad_to_irh_monad (match_pattern p v e) in
-    match o with
-    | Some e' => self t' e' k
-    | None => throw (IRRaise v)
+    interpret_try_cases interpret (CasesCons p c cs') rho k v =
+    match match_pattern p v rho with
+    | None => interpret_try_cases interpret cs' rho k v
+    | Some rho => interpret c rho k
     end.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_exn_term_TExnCons :
-  forall (self : interpreter)
-         (p : pattern)
-         (t1 : term)
-         (t2 : exn_term)
-         (e : env)
+Lemma fold_unfold_interpret_effect_cases_EffectCasesNil :
+  forall (interpret : comp_interpreter)
+         (rho : env)
          (k : kont)
-         (v : val),
-    interpret_exn_term self (TExnCons p t1 t2) e k v =
-    let* o := iv_monad_to_irh_monad (match_pattern p v e) in
-    match o with
-    | Some e' => self t1 e' k
-    | None => interpret_exn_term self t2 e k v
-    end.
+         (v1 v2 : val)
+         (mk : metakont),
+    interpret_effect_cases interpret EffectCasesNil rho k v1 v2 mk = throw (IRPerform mk v1).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_eff_term_TEffLast :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_effect_cases_EffectCasesCons :
+  forall (interpret : comp_interpreter)
          (p : pattern)
          (b : binder)
-         (t' : term)
-         (e : env)
+         (c : comp)
+         (cs' : effect_cases)
+         (rho : env)
          (k : kont)
-         (v u : val)
+         (v1 v2 : val)
          (mk : metakont),
-    interpret_eff_term self (TEffLast p b t') e k v u mk =
-    let* o := iv_monad_to_irh_monad (match_pattern p v e) in
-    match o with
-    | Some e' => self t' (with_binder b u e') k
-    | None => throw (IRPerform mk v)
-    end.
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_eff_term_TEffCons :
-  forall (self : interpreter)
-         (p : pattern)
-         (b : binder)
-         (t1 : term)
-         (t2 : eff_term)
-         (e : env)
-         (k : kont)
-         (v u : val)
-         (mk : metakont),
-    interpret_eff_term self (TEffCons p b t1 t2) e k v u mk =
-    let* o := iv_monad_to_irh_monad (match_pattern p v e) in
-    match o with
-    | Some e' => self t1 (with_binder b u e') k
-    | None => interpret_eff_term self t2 e k v u mk
+    interpret_effect_cases interpret (EffectCasesCons p b c cs') rho k v1 v2 mk =
+    match match_pattern p v1 rho with
+    | None => interpret_effect_cases interpret cs' rho k v1 v2 mk
+    | Some rho => interpret c (with_binder b v2 rho) k
     end.
 Proof. reflexivity. Qed.
 
@@ -613,533 +442,530 @@ Lemma fold_unfold_unwind_reset_IRShift :
   forall (k : kont)
          (mk : metakont)
          (f : val -> irh_monad val),
-    unwind_reset k (IRShift mk f) =
-    catch (f (VMKReset mk)) (unwind_reset k).
+    unwind_reset k (IRShift mk f) = catch (f (VMKReset mk)) (unwind_reset k).
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_unwind_reset_IRControl :
   forall (k : kont)
          (mk : metakont)
          (f : val -> irh_monad val),
-    unwind_reset k (IRControl mk f) =
-    throw (IRControl (MKReset mk k) f).
+    unwind_reset k (IRControl mk f) = throw (IRControl (MKReset mk k) f).
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_unwind_reset_IRRaise :
-  forall (k : kont)
-         (v : val),
-    unwind_reset k (IRRaise v) =
-    throw (IRRaise v).
+  forall (k : kont) (v : val), unwind_reset k (IRRaise v) = throw (IRRaise v).
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_unwind_reset_IRPerform :
   forall (k : kont)
          (mk : metakont)
          (v : val),
-    unwind_reset k (IRPerform mk v) =
-    throw (IRPerform (MKReset mk k) v).
+    unwind_reset k (IRPerform mk v) = throw (IRPerform (MKReset mk k) v).
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_unwind_prompt_IRShift :
   forall (k : kont)
          (mk : metakont)
          (f : val -> irh_monad val),
-    unwind_prompt k (IRShift mk f) =
-    throw (IRShift (MKPrompt mk k) f).
+    unwind_prompt k (IRShift mk f) = throw (IRShift (MKPrompt mk k) f).
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_unwind_prompt_IRControl :
   forall (k : kont)
          (mk : metakont)
          (f : val -> irh_monad val),
-    unwind_prompt k (IRControl mk f) =
-    catch (f (VMKPure mk)) (unwind_prompt k).
+    unwind_prompt k (IRControl mk f) = catch (f (VMKPure mk)) (unwind_prompt k).
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_unwind_prompt_IRRaise :
-  forall (k : kont)
-         (v : val),
-    unwind_prompt k (IRRaise v) =
-    throw (IRRaise v).
+  forall (k : kont) (v : val), unwind_prompt k (IRRaise v) = throw (IRRaise v).
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_unwind_prompt_IRPerform :
   forall (k : kont)
          (mk : metakont)
          (v : val),
-    unwind_prompt k (IRPerform mk v) =
-    throw (IRPerform (MKPrompt mk k) v).
+    unwind_prompt k (IRPerform mk v) = throw (IRPerform (MKPrompt mk k) v).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_invoke_kont_app_KNil :
-  forall (self : interpreter)
+Lemma fold_unfold_invoke_kont_append_KNil :
+  forall (interpret : comp_interpreter)
          (k2 : kont)
          (v : val),
-    invoke_kont_app self KNil k2 v =
-    pure v.
+    invoke_kont_append interpret KNil k2 v = pure v.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_invoke_kont_app_KConsSeq :
-  forall (self : interpreter)
-         (t : term)
-         (e : env)
+Lemma fold_unfold_invoke_kont_append_KConsSeq :
+  forall (interpret : comp_interpreter)
+         (c : comp)
+         (rho : env)
          (k1' k2 : kont)
          (v : val),
-    invoke_kont_app self (KConsSeq t e k1') k2 v =
-    self t e (KApp k1' k2) >>= invoke_kont_app self k1' k2.
+    invoke_kont_append interpret (KConsSeq c rho k1') k2 v =
+    interpret c rho (KAppend k1' k2) >>= invoke_kont_append interpret k1' k2.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_invoke_kont_app_KConsLet :
-  forall (self : interpreter)
+Lemma fold_unfold_invoke_kont_append_KConsLet :
+  forall (interpret : comp_interpreter)
          (p : pattern)
-         (t : term)
-         (e : env)
+         (c : comp)
+         (rho : env)
          (k1' k2 : kont)
          (v : val),
-    invoke_kont_app self (KConsLet p t e k1') k2 v =
-    let* e' := iv_monad_to_irh_monad (match_irrefutable_pattern p v e) in
-    self t e' (KApp k1' k2) >>= invoke_kont_app self k1' k2.
+    invoke_kont_append interpret (KConsLet p c rho k1') k2 v =
+    let* rho := iv_monad_to_irh_monad (match_irrefutable_pattern p v rho) in
+    interpret c rho (KAppend k1' k2) >>= invoke_kont_append interpret k1' k2.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_invoke_kont_app_KApp :
-  forall (self : interpreter)
+Lemma fold_unfold_invoke_kont_append_KAppend :
+  forall (interpret : comp_interpreter)
          (k11 k12 k2 : kont)
          (v : val),
-    invoke_kont_app self (KApp k11 k12) k2 v =
-    invoke_kont_app self k11 (KApp k12 k2) v >>= invoke_kont_app self k12 k2.
+    invoke_kont_append interpret (KAppend k11 k12) k2 v =
+    invoke_kont_append interpret k11 (KAppend k12 k2) v >>= invoke_kont_append interpret k12 k2.
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_invoke_kont_KNil :
-  forall (self : interpreter)
-         (v : val),
-    invoke_kont self KNil v =
-    pure v.
+  forall (interpret : comp_interpreter) (v : val), invoke_kont interpret KNil v = pure v.
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_invoke_kont_KConsSeq :
-  forall (self : interpreter)
-         (t : term)
-         (e : env)
+  forall (interpret : comp_interpreter)
+         (c : comp)
+         (rho : env)
          (k' : kont)
          (v : val),
-    invoke_kont self (KConsSeq t e k') v =
-    self t e k' >>= invoke_kont self k'.
+    invoke_kont interpret (KConsSeq c rho k') v = interpret c rho k' >>= invoke_kont interpret k'.
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_invoke_kont_KConsLet :
-  forall (self : interpreter)
+  forall (interpret : comp_interpreter)
          (p : pattern)
-         (t : term)
-         (e : env)
+         (c : comp)
+         (rho : env)
          (k' : kont)
          (v : val),
-    invoke_kont self (KConsLet p t e k') v =
-    let* e' := iv_monad_to_irh_monad (match_irrefutable_pattern p v e) in
-    self t e' k' >>= invoke_kont self k'.
+    invoke_kont interpret (KConsLet p c rho k') v =
+    let* rho := iv_monad_to_irh_monad (match_irrefutable_pattern p v rho) in
+    interpret c rho k' >>= invoke_kont interpret k'.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_invoke_kont_KApp :
-  forall (self : interpreter)
+Lemma fold_unfold_invoke_kont_KAppend :
+  forall (interpret : comp_interpreter)
          (k1 k2 : kont)
          (v : val),
-    invoke_kont self (KApp k1 k2) v =
-    invoke_kont_app self k1 k2 v >>= invoke_kont self k2.
+    invoke_kont interpret (KAppend k1 k2) v =
+    invoke_kont_append interpret k1 k2 v >>= invoke_kont interpret k2.
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_invoke_metakont_MKPure :
-  forall (self : interpreter)
+  forall (interpret : comp_interpreter)
          (k : kont)
          (v : val),
-    invoke_metakont self (MKPure k) v =
-    invoke_kont self k v.
+    invoke_metakont interpret (MKPure k) v = invoke_kont interpret k v.
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_invoke_metakont_MKReset :
-  forall (self : interpreter)
+  forall (interpret : comp_interpreter)
          (mk' : metakont)
          (k : kont)
          (v : val),
-    invoke_metakont self (MKReset mk' k) v =
-    catch (invoke_metakont self mk' v) (unwind_reset k) >>= invoke_kont self k.
+    invoke_metakont interpret (MKReset mk' k) v =
+    catch (invoke_metakont interpret mk' v) (unwind_reset k) >>= invoke_kont interpret k.
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_invoke_metakont_MKPrompt :
-  forall (self : interpreter)
+  forall (interpret : comp_interpreter)
          (mk' : metakont)
          (k : kont)
          (v : val),
-    invoke_metakont self (MKPrompt mk' k) v =
-    catch (invoke_metakont self mk' v) (unwind_prompt k) >>= invoke_kont self k.
+    invoke_metakont interpret (MKPrompt mk' k) v =
+    catch (invoke_metakont interpret mk' v) (unwind_prompt k) >>= invoke_kont interpret k.
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_invoke_metakont_MKTry :
-  forall (self : interpreter)
+  forall (interpret : comp_interpreter)
          (mk' : metakont)
-         (t : exn_term)
-         (e : env)
+         (cs : try_cases)
+         (rho : env)
          (k : kont)
          (v : val),
-    invoke_metakont self (MKTry mk' t e k) v =
-    catch (invoke_metakont self mk' v) (unwind_try self t e k) >>= invoke_kont self k.
+    invoke_metakont interpret (MKTry mk' cs rho k) v =
+    catch (invoke_metakont interpret mk' v) (unwind_try interpret cs rho k) >>= invoke_kont interpret k.
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_invoke_metakont_MKHandle :
-  forall (self : interpreter)
+  forall (interpret : comp_interpreter)
          (mk' : metakont)
-         (t1 : ret_term)
-         (t2 : eff_term)
-         (e : env)
+         (cs : handle_cases)
+         (rho : env)
          (k : kont)
          (v : val),
-    invoke_metakont self (MKHandle mk' t1 t2 e k) v =
-    let* m := try (invoke_metakont self mk' v) in
-    unwind_handle self t1 t2 e k m >>= invoke_kont self k.
+    invoke_metakont interpret (MKHandle mk' cs rho k) v =
+    let* m := try (invoke_metakont interpret mk' v) in
+    unwind_handle interpret cs rho k m >>= invoke_kont interpret k.
 Proof. reflexivity. Qed.
 
 Lemma fold_unfold_invoke_metakont_MKShallowHandle :
-  forall (self : interpreter)
+  forall (interpret : comp_interpreter)
          (mk' : metakont)
-         (t1 : ret_term)
-         (t2 : eff_term)
-         (e : env)
+         (cs : handle_cases)
+         (rho : env)
          (k : kont)
          (v : val),
-    invoke_metakont self (MKShallowHandle mk' t1 t2 e k) v =
-    let* m := try (invoke_metakont self mk' v) in
-    unwind_shallow_handle self t1 t2 e k m >>= invoke_kont self k.
+    invoke_metakont interpret (MKShallowHandle mk' cs rho k) v =
+    let* m := try (invoke_metakont interpret mk' v) in
+    unwind_shallow_handle interpret cs rho k m >>= invoke_kont interpret k.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TVal :
-  forall (self : interpreter)
-         (tv : val_term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CReturn :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (e : expr)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TVal tv) e k =
-    interpret_val_term' (interpret_term'_aux self) tv e.
+    interpret_comp'_aux interpret dispatch (CReturn e) rho k =
+    interpret_expr' (interpret_comp'_aux interpret dispatch) e rho.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TApp :
-  forall (self : interpreter)
-         (tv1 tv2 : val_term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CApp :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (e1 e2 : expr)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TApp tv1 tv2) e k =
-    let* v1 := interpret_val_term' (interpret_term'_aux self) tv1 e in
-    let* v2 := interpret_val_term' (interpret_term'_aux self) tv2 e in
-    let* c := iv_monad_to_irh_monad (unwrap_vclosure v1) in
-    match c with
-    | CFun p t' e =>
-        let* e' := iv_monad_to_irh_monad (match_irrefutable_pattern p v2 e) in
-        self t' e' k
-    | CFix f p t' e =>
-        let* e' := iv_monad_to_irh_monad (match_irrefutable_pattern p v2 (ECons f v1 e)) in
-        self t' e' k
-    | CFixMut t' f e => interpret_fix_mut_term self t' (with_fix_mut_term t' e) k f v2
-    | CMKPure mk => invoke_metakont_app self mk k v2
-    | CMKReset mk => catch (invoke_metakont self mk v2) (unwind_reset k)
-    | CMKHandle mk t1 t2 e => try (invoke_metakont self mk v2) >>= unwind_handle self t1 t2 e k
-    end.
+    interpret_comp'_aux interpret dispatch (CApp e1 e2) rho k =
+    let* v := interpret_expr' (interpret_comp'_aux interpret dispatch) e1 rho in
+    interpret_expr' (interpret_comp'_aux interpret dispatch) e2 rho >>= apply_val interpret dispatch k v.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TSeq :
-  forall (self : interpreter)
-         (t1 t2 : term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CSeq :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (c1 c2 : comp)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TSeq t1 t2) e k =
-    let* _ := interpret_term'_aux self t1 e (KConsSeq t2 e k) in
-    interpret_term'_aux self t2 e k.
+    interpret_comp'_aux interpret dispatch (CSeq c1 c2) rho k =
+    let* _ := interpret_comp'_aux interpret dispatch c1 rho (KConsSeq c2 rho k) in
+    interpret_comp'_aux interpret dispatch c2 rho k.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TLet :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_comp'_aux_CLet :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
          (p : pattern)
-         (t1 t2 : term)
-         (e : env)
+         (c1 c2 : comp)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TLet p t1 t2) e k =
-    let* v := interpret_term'_aux self t1 e (KConsLet p t2 e k) in
-    let* e' := iv_monad_to_irh_monad (match_irrefutable_pattern p v e) in
-    interpret_term'_aux self t2 e' k.
+    interpret_comp'_aux interpret dispatch (CLet p c1 c2) rho k =
+    let* v := interpret_comp'_aux interpret dispatch c1 rho (KConsLet p c2 rho k) in
+    let* rho := iv_monad_to_irh_monad (match_irrefutable_pattern p v rho) in
+    interpret_comp'_aux interpret dispatch c2 rho k.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TMatch :
-  forall (self : interpreter)
-         (tv : val_term)
-         (t' : match_term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CMatch :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (e : expr)
+         (cs : match_cases)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TMatch tv t') e k =
-    interpret_val_term' (interpret_term'_aux self) tv e >>= interpret_match_term (interpret_term'_aux self) t' e k.
+    interpret_comp'_aux interpret dispatch (CMatch e cs) rho k =
+    interpret_expr' (interpret_comp'_aux interpret dispatch) e rho >>= interpret_match_cases (interpret_comp'_aux interpret dispatch) cs rho k.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TIf :
-  forall (self : interpreter)
-         (tv : val_term)
-         (t1 t2 : term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CIf :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (e : expr)
+         (c1 c2 : comp)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TIf tv t1 t2) e k =
-    let* v := interpret_val_term' (interpret_term'_aux self) tv e in
-    let* b := iv_monad_to_irh_monad (unwrap_vbool v) in
-    if b then interpret_term'_aux self t1 e k else interpret_term'_aux self t2 e k.
+    interpret_comp'_aux interpret dispatch (CIf e c1 c2) rho k =
+    let* v := interpret_expr' (interpret_comp'_aux interpret dispatch) e rho in
+    let* b := iv_monad_to_irh_monad (unwrap_bool v) in
+    if b then interpret_comp'_aux interpret dispatch c1 rho k else interpret_comp'_aux interpret dispatch c2 rho k.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TWhile :
-  forall (self : interpreter)
-         (tv : val_term)
-         (t' : term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CWhile :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (e : expr)
+         (c' : comp)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TWhile tv t') e k =
-    let* v := interpret_val_term' (interpret_term'_aux self) tv e in
-    let* b := iv_monad_to_irh_monad (unwrap_vbool v) in
+    interpret_comp'_aux interpret dispatch (CWhile e c') rho k =
+    let* v := interpret_expr' (interpret_comp'_aux interpret dispatch) e rho in
+    let* b := iv_monad_to_irh_monad (unwrap_bool v) in
     if b then
-      let* _ := interpret_term'_aux self t' e (KConsSeq (TWhile tv t') e k) in
-      self (TWhile tv t') e k
+      let* _ := interpret_comp'_aux interpret dispatch c' rho (KConsSeq (CWhile e c') rho k) in
+      interpret (CWhile e c') rho k
     else pure VTt.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TFor :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_comp'_aux_CFor :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
          (b : binder)
-         (tv1 : val_term)
-         (d : for_direction)
-         (tv2 : val_term)
-         (t' : term)
-         (e : env)
+         (e1 : expr)
+         (d : direction_flag)
+         (e2 : expr)
+         (c' : comp)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TFor b tv1 d tv2 t') e k =
-    let* v1 := interpret_val_term' (interpret_term'_aux self) tv1 e in
-    let* v2 := interpret_val_term' (interpret_term'_aux self) tv2 e in
-    let* i1 := iv_monad_to_irh_monad (unwrap_vint v1) in
-    let* i2 := iv_monad_to_irh_monad (unwrap_vint v2) in
-    let tv := TVInt i2 in
-    let (f, z) := with_for_direction d i1 i2 in
-    let fix go n i :=
-      match n with
-      | O => pure VTt
-      | S n' =>
-          let i' := f i in
-          let* _ := interpret_term'_aux self t' (with_binder b (VInt i) e) (KConsSeq (TFor b (TVInt i') d tv t') e k) in
-          go n' i'
-      end
-    in go (Z.to_nat (z + 1)) i1.
+    interpret_comp'_aux interpret dispatch (CFor b e1 d e2 c') rho k =
+    let* v := interpret_expr' (interpret_comp'_aux interpret dispatch) e1 rho in
+    interpret_expr' (interpret_comp'_aux interpret dispatch) e2 rho >>= interpret_for (interpret_comp'_aux interpret dispatch) b d c' rho k v.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TLetFix :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_comp'_aux_CLetFun :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
          (f : ident)
          (p : pattern)
-         (t1 t2 : term)
-         (e : env)
+         (c1 c2 : comp)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TLetFix f p t1 t2) e k =
-    interpret_term'_aux self t2 (ECons f (VFix f p t1 e) e) k.
+    interpret_comp'_aux interpret dispatch (CLetFun f p c1 c2) rho k =
+    interpret_comp'_aux interpret dispatch c2 (EnvCons f (VFun p c1 rho) rho) k.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TLetFixMut :
-  forall (self : interpreter)
-         (t1 : fix_mut_term)
-         (t2 : term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CLetFix :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (f : ident)
+         (p : pattern)
+         (c1 c2 : comp)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TLetFixMut t1 t2) e k =
-    interpret_term'_aux self t2 (with_fix_mut_term t1 e) k.
+    interpret_comp'_aux interpret dispatch (CLetFix f p c1 c2) rho k =
+    interpret_comp'_aux interpret dispatch c2 (EnvCons f (VFix f p c1 rho) rho) k.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TShift :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_comp'_aux_CLetFixMut :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (ds : fix_mut_defs)
+         (c' : comp)
+         (rho : env)
+         (k : kont),
+    interpret_comp'_aux interpret dispatch (CLetFixMut ds c') rho k =
+    interpret_comp'_aux interpret dispatch c' (with_fix_mut_defs ds rho) k.
+Proof. reflexivity. Qed.
+
+Lemma fold_unfold_interpret_comp'_aux_CShift :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
          (b : binder)
-         (t' : term)
-         (e : env)
+         (c' : comp)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TShift b t') e k =
-    throw (IRShift (MKPure k) (fun u => interpret_term'_aux self t' (with_binder b u e) KNil)).
+    interpret_comp'_aux interpret dispatch (CShift b c') rho k =
+    throw (IRShift (MKPure k) (fun v => interpret_comp'_aux interpret dispatch c' (with_binder b v rho) KNil)).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TControl :
-  forall (self : interpreter)
+Lemma fold_unfold_interpret_comp'_aux_CControl :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
          (b : binder)
-         (t' : term)
-         (e : env)
+         (c' : comp)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TControl b t') e k =
-    throw (IRControl (MKPure k) (fun u => interpret_term'_aux self t' (with_binder b u e) KNil)).
+    interpret_comp'_aux interpret dispatch (CControl b c') rho k =
+    throw (IRControl (MKPure k) (fun v => interpret_comp'_aux interpret dispatch c' (with_binder b v rho) KNil)).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TReset :
-  forall (self : interpreter)
-         (t' : term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CReset :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (c' : comp)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TReset t') e k =
-    catch (interpret_term'_aux self t' e KNil) (unwind_reset k).
+    interpret_comp'_aux interpret dispatch (CReset c') rho k =
+    catch (interpret_comp'_aux interpret dispatch c' rho KNil) (unwind_reset k).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TPrompt :
-  forall (self : interpreter)
-         (t' : term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CPrompt :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (c' : comp)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TPrompt t') e k =
-    catch (interpret_term'_aux self t' e KNil) (unwind_prompt k).
+    interpret_comp'_aux interpret dispatch (CPrompt c') rho k =
+    catch (interpret_comp'_aux interpret dispatch c' rho KNil) (unwind_prompt k).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TRaise :
-  forall (self : interpreter)
-         (tv : val_term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CRaise :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (e : expr)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TRaise tv) e k =
-    let* v := interpret_val_term' (interpret_term'_aux self) tv e in
+    interpret_comp'_aux interpret dispatch (CRaise e) rho k =
+    let* v := interpret_expr' (interpret_comp'_aux interpret dispatch) e rho in
     throw (IRRaise v).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TTry :
-  forall (self : interpreter)
-         (t1 : term)
-         (t2 : exn_term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CPerform :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (e : expr)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TTry t1 t2) e k =
-    catch (interpret_term'_aux self t1 e KNil) (unwind_try (interpret_term'_aux self) t2 e k).
-Proof. reflexivity. Qed.
-
-Lemma fold_unfold_interpret_term'_aux_TPerform :
-  forall (self : interpreter)
-         (tv : val_term)
-         (e : env)
-         (k : kont),
-    interpret_term'_aux self (TPerform tv) e k =
-    let* v := interpret_val_term' (interpret_term'_aux self) tv e in
+    interpret_comp'_aux interpret dispatch (CPerform e) rho k =
+    let* v := interpret_expr' (interpret_comp'_aux interpret dispatch) e rho in
     throw (IRPerform (MKPure k) v).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_THandle :
-  forall (self : interpreter)
-         (t1 : term)
-         (t2 : ret_term)
-         (t3 : eff_term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CTry :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (c' : comp)
+         (cs : try_cases)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (THandle t1 t2 t3) e k =
-    try (interpret_term'_aux self t1 e KNil) >>= unwind_handle (interpret_term'_aux self) t2 t3 e k.
+    interpret_comp'_aux interpret dispatch (CTry c' cs) rho k =
+    catch (interpret_comp'_aux interpret dispatch c' rho KNil) (unwind_try (interpret_comp'_aux interpret dispatch) cs rho k).
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_aux_TShallowHandle :
-  forall (self : interpreter)
-         (t1 : term)
-         (t2 : ret_term)
-         (t3 : eff_term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CHandle :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (c' : comp)
+         (cs : handle_cases)
+         (rho : env)
          (k : kont),
-    interpret_term'_aux self (TShallowHandle t1 t2 t3) e k =
-    try (interpret_term'_aux self t1 e KNil) >>= unwind_shallow_handle (interpret_term'_aux self) t2 t3 e k.
+    interpret_comp'_aux interpret dispatch (CHandle c' cs) rho k =
+    try (interpret_comp'_aux interpret dispatch c' rho KNil) >>= unwind_handle (interpret_comp'_aux interpret dispatch) cs rho k.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_O :
-  forall (t : term)
-         (e : env)
+Lemma fold_unfold_interpret_comp'_aux_CShallowHandle :
+  forall (interpret : comp_interpreter)
+         (dispatch : prim_dispatcher)
+         (c' : comp)
+         (cs : handle_cases)
+         (rho : env)
          (k : kont),
-    interpret_term' O t e k =
-    throw (IRRaise Out_of_fuel).
+    interpret_comp'_aux interpret dispatch (CShallowHandle c' cs) rho k =
+    try (interpret_comp'_aux interpret dispatch c' rho KNil) >>= unwind_shallow_handle (interpret_comp'_aux interpret dispatch) cs rho k.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term'_S :
+Lemma fold_unfold_interpret_comp'_O :
+  forall (c : comp) (rho : env) (k : kont), interpret_comp' O c rho k = throw (IRRaise Out_of_fuel).
+Proof. reflexivity. Qed.
+
+Lemma fold_unfold_interpret_comp'_S :
   forall (fuel' : nat)
-         (t : term)
-         (e : env)
+         (c : comp)
+         (rho : env)
          (k : kont),
-    interpret_term' (S fuel') t e k =
-    interpret_term'_aux (interpret_term' fuel') t e k.
+    interpret_comp' (S fuel') c rho k =
+    interpret_comp'_aux (interpret_comp' fuel') (dispatch_prim fuel') c rho k.
 Proof. reflexivity. Qed.
 
-Lemma fold_unfold_interpret_term :
-  forall (fuel : nat)
-         (t : term)
-         (e : env)
-         (k : kont),
-    interpret_term fuel t e k =
-    irh_monad_to_ivh_monad (interpret_term' fuel t e k).
+Lemma fold_unfold_dispatch_prim_O :
+  forall (l : ident) (v : val), dispatch_prim O l v = throw Out_of_fuel.
+Proof. reflexivity. Qed.
+
+Lemma fold_unfold_dispatch_prim_S :
+  forall (fuel' : nat)
+         (l : ident)
+         (v : val),
+    dispatch_prim (S fuel') l v =
+    prim.dispatch_prim_aux (apply_val_with_barrier (interpret_comp' fuel') (dispatch_prim fuel')) l v.
 Proof. reflexivity. Qed.
 
 Create Rewrite HintDb fold_unfold_interpret_db.
 
 Hint Rewrite
-  fold_unfold_interpret_tuple_term_TTupleNil
-  fold_unfold_interpret_tuple_term_TTupleCons
-  fold_unfold_interpret_record_term_TRecordNil
-  fold_unfold_interpret_record_term_TRecordRest
-  fold_unfold_interpret_record_term_TRecordConsPun
-  fold_unfold_interpret_record_term_TRecordCons
-  fold_unfold_interpret_array_term_TArrayNil
-  fold_unfold_interpret_array_term_TArrayCons
-  fold_unfold_interpret_val_term_TVVar
-  fold_unfold_interpret_val_term_TVTt
-  fold_unfold_interpret_val_term_TVInt
-  fold_unfold_interpret_val_term_TVFloat
-  fold_unfold_interpret_val_term_TVTrue
-  fold_unfold_interpret_val_term_TVFalse
-  fold_unfold_interpret_val_term_TVChar
-  fold_unfold_interpret_val_term_TVString
-  fold_unfold_interpret_val_term_TVAnd
-  fold_unfold_interpret_val_term_TVOr
-  fold_unfold_interpret_val_term_TVFun
-  fold_unfold_interpret_val_term_TVFix
-  fold_unfold_interpret_val_term_TVFixMut
-  fold_unfold_interpret_val_term_TVPair
-  fold_unfold_interpret_val_term_TVFst
-  fold_unfold_interpret_val_term_TVSnd
-  fold_unfold_interpret_val_term_TVTuple
-  fold_unfold_interpret_val_term_TVRecord
-  fold_unfold_interpret_val_term_TVProjTuple
-  fold_unfold_interpret_val_term_TVProjRecord
-  fold_unfold_interpret_val_term_TVInl
-  fold_unfold_interpret_val_term_TVInr
-  fold_unfold_interpret_val_term_TVVariant
-  fold_unfold_interpret_val_term_TVRef
-  fold_unfold_interpret_val_term_TVArray
-  fold_unfold_interpret_val_term_TVGet
-  fold_unfold_interpret_val_term_TVSet
-  fold_unfold_interpret_val_term_TVGetAt
-  fold_unfold_interpret_val_term_TVSetAt
-  fold_unfold_interpret_val_term_TVAssert
-  fold_unfold_interpret_val_term_TVOp1
-  fold_unfold_interpret_val_term_TVOp2
-  fold_unfold_interpret_val_term_TVBuiltin1
-  fold_unfold_interpret_val_term_TVBuiltin2
-  fold_unfold_interpret_val_term_TVBy
-  fold_unfold_interpret_val_term'
-  fold_unfold_interpret_match_term_TMatchNil
-  fold_unfold_interpret_match_term_TMatchCons
-  fold_unfold_interpret_fix_mut_term_TFixMutLast
-  fold_unfold_interpret_fix_mut_term_TFixMutCons
-  fold_unfold_interpret_ret_term_TRetNone
-  fold_unfold_interpret_ret_term_TRetSome
-  fold_unfold_interpret_exn_term_TExnLast
-  fold_unfold_interpret_exn_term_TExnCons
-  fold_unfold_interpret_eff_term_TEffLast
-  fold_unfold_interpret_eff_term_TEffCons
-  fold_unfold_interpret_term'_aux_TVal
-  fold_unfold_interpret_term'_aux_TApp
-  fold_unfold_interpret_term'_aux_TSeq
-  fold_unfold_interpret_term'_aux_TLet
-  fold_unfold_interpret_term'_aux_TMatch
-  fold_unfold_interpret_term'_aux_TIf
-  fold_unfold_interpret_term'_aux_TWhile
-  fold_unfold_interpret_term'_aux_TFor
-  fold_unfold_interpret_term'_aux_TLetFix
-  fold_unfold_interpret_term'_aux_TLetFixMut
-  fold_unfold_interpret_term'_aux_TShift
-  fold_unfold_interpret_term'_aux_TControl
-  fold_unfold_interpret_term'_aux_TReset
-  fold_unfold_interpret_term'_aux_TPrompt
-  fold_unfold_interpret_term'_aux_TRaise
-  fold_unfold_interpret_term'_aux_TTry
-  fold_unfold_interpret_term'_aux_TPerform
-  fold_unfold_interpret_term'_aux_THandle
-  fold_unfold_interpret_term'_aux_TShallowHandle
-  fold_unfold_interpret_term'_O
-  fold_unfold_interpret_term'_S
-  fold_unfold_interpret_term : fold_unfold_interpret_db.
+  fold_unfold_interpret_exprs_EsNil
+  fold_unfold_interpret_exprs_EsCons
+  fold_unfold_interpret_expr_EVar
+  fold_unfold_interpret_expr_ETt
+  fold_unfold_interpret_expr_EInt
+  fold_unfold_interpret_expr_EFloat
+  fold_unfold_interpret_expr_ETrue
+  fold_unfold_interpret_expr_EFalse
+  fold_unfold_interpret_expr_EChar
+  fold_unfold_interpret_expr_EString
+  fold_unfold_interpret_expr_EAnd
+  fold_unfold_interpret_expr_EOr
+  fold_unfold_interpret_expr_EFun
+  fold_unfold_interpret_expr_EFix
+  fold_unfold_interpret_expr_EFixMut
+  fold_unfold_interpret_expr_EPair
+  fold_unfold_interpret_expr_ETuple
+  fold_unfold_interpret_expr_ERecord
+  fold_unfold_interpret_expr_EFst
+  fold_unfold_interpret_expr_ESnd
+  fold_unfold_interpret_expr_EProjTuple
+  fold_unfold_interpret_expr_EProjRecord
+  fold_unfold_interpret_expr_EUpdateRecord
+  fold_unfold_interpret_expr_EInl
+  fold_unfold_interpret_expr_EInr
+  fold_unfold_interpret_expr_EVariant
+  fold_unfold_interpret_expr_EEnum
+  fold_unfold_interpret_expr_ENil
+  fold_unfold_interpret_expr_ECons
+  fold_unfold_interpret_expr_ERef
+  fold_unfold_interpret_expr_EArray
+  fold_unfold_interpret_expr_EGet
+  fold_unfold_interpret_expr_ESet
+  fold_unfold_interpret_expr_EGetAt
+  fold_unfold_interpret_expr_ESetAt
+  fold_unfold_interpret_expr_EUnOp
+  fold_unfold_interpret_expr_EBinOp
+  fold_unfold_interpret_expr_EPrim
+  fold_unfold_interpret_expr_EBy
+  fold_unfold_interpret_match_cases_CasesNil
+  fold_unfold_interpret_match_cases_CasesCons
+  fold_unfold_interpret_try_cases_CasesNil
+  fold_unfold_interpret_try_cases_CasesCons
+  fold_unfold_interpret_effect_cases_EffectCasesNil
+  fold_unfold_interpret_effect_cases_EffectCasesCons
+  fold_unfold_unwind_reset_IRShift
+  fold_unfold_unwind_reset_IRControl
+  fold_unfold_unwind_reset_IRRaise
+  fold_unfold_unwind_reset_IRPerform
+  fold_unfold_unwind_prompt_IRShift
+  fold_unfold_unwind_prompt_IRControl
+  fold_unfold_unwind_prompt_IRRaise
+  fold_unfold_unwind_prompt_IRPerform
+  fold_unfold_invoke_kont_append_KNil
+  fold_unfold_invoke_kont_append_KConsSeq
+  fold_unfold_invoke_kont_append_KConsLet
+  fold_unfold_invoke_kont_append_KAppend
+  fold_unfold_invoke_kont_KNil
+  fold_unfold_invoke_kont_KConsSeq
+  fold_unfold_invoke_kont_KConsLet
+  fold_unfold_invoke_kont_KAppend
+  fold_unfold_invoke_metakont_MKPure
+  fold_unfold_invoke_metakont_MKReset
+  fold_unfold_invoke_metakont_MKPrompt
+  fold_unfold_invoke_metakont_MKTry
+  fold_unfold_invoke_metakont_MKHandle
+  fold_unfold_invoke_metakont_MKShallowHandle
+  fold_unfold_interpret_comp'_aux_CReturn
+  fold_unfold_interpret_comp'_aux_CApp
+  fold_unfold_interpret_comp'_aux_CSeq
+  fold_unfold_interpret_comp'_aux_CLet
+  fold_unfold_interpret_comp'_aux_CMatch
+  fold_unfold_interpret_comp'_aux_CIf
+  fold_unfold_interpret_comp'_aux_CWhile
+  fold_unfold_interpret_comp'_aux_CFor
+  fold_unfold_interpret_comp'_aux_CLetFun
+  fold_unfold_interpret_comp'_aux_CLetFix
+  fold_unfold_interpret_comp'_aux_CLetFixMut
+  fold_unfold_interpret_comp'_aux_CShift
+  fold_unfold_interpret_comp'_aux_CControl
+  fold_unfold_interpret_comp'_aux_CReset
+  fold_unfold_interpret_comp'_aux_CPrompt
+  fold_unfold_interpret_comp'_aux_CRaise
+  fold_unfold_interpret_comp'_aux_CPerform
+  fold_unfold_interpret_comp'_aux_CTry
+  fold_unfold_interpret_comp'_aux_CHandle
+  fold_unfold_interpret_comp'_aux_CShallowHandle
+  fold_unfold_interpret_comp'_O
+  fold_unfold_interpret_comp'_S
+  fold_unfold_dispatch_prim_O
+  fold_unfold_dispatch_prim_S : fold_unfold_interpret_db.

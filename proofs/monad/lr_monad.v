@@ -191,11 +191,11 @@ Lemma bind_map {R A B} (m1 : lr_monad R (A -> B)) (m2 : lr_monad R A) :
   bind m1 (fun f => map f m2) = apply m1 m2.
 Proof.
   revert m1. fix IH 1.
-  intros [m]. cbn. f_equal.
+  intros [m1]. cbn. f_equal.
   apply functional_extensionality. intros r.
-  destruct (m r) as [| x m'].
+  destruct (m1 r) as [| f m1'].
   - reflexivity.
-  - rewrite -> (IH m').
+  - rewrite -> (IH m1').
     reflexivity.
 Qed.
 
@@ -214,7 +214,7 @@ Proof.
 Qed.
 
 Lemma local_id {R A} (m : lr_monad R A) :
-  local (fun x => x) m = m.
+  local (fun r => r) m = m.
 Proof.
   revert m. fix IH 1.
   intros [m]. cbn. f_equal.
@@ -238,7 +238,7 @@ Proof.
 Qed.
 
 Lemma local'_id {R A} (m : lr_monad R A) :
-  local' (fun x => x) m = m.
+  local' (fun r => r) m = m.
 Proof. cbv. destruct m as [m]. reflexivity. Qed.
 
 Lemma local'_comp {R A} (f g : R -> R) (m : lr_monad R A) :

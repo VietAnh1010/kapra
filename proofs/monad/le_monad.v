@@ -48,9 +48,9 @@ Lemma combine_assoc {E A} (m1 m2 m3 : le_monad E A) :
 Proof.
   revert m1 m2. fix IH 1.
   intros [m1] m2. cbn. f_equal.
-  destruct m1 as [e | m].
+  destruct m1 as [e | m1].
   - reflexivity.
-  - destruct m as [| x m1'].
+  - destruct m1 as [| x m1'].
     + destruct m2 as [m2]. cbn.
       reflexivity.
     + rewrite -> (IH m1' m2).
@@ -62,9 +62,9 @@ Lemma map_combine_distr {E A B} (f : A -> B) (m1 m2 : le_monad E A) :
 Proof.
   revert m1 m2. fix IH 1.
   intros [m1] m2. cbn. f_equal.
-  destruct m1 as [e | m].
+  destruct m1 as [e | m1].
   - reflexivity.
-  - destruct m as [| x m1'].
+  - destruct m1 as [| x m1'].
     + destruct m2 as [m2]. cbn.
       reflexivity.
     + rewrite -> (IH m1' m2).
@@ -76,9 +76,9 @@ Lemma apply_combine_distr {E A B} (m1 m2 : le_monad E (A -> B)) (m3 : le_monad E
 Proof.
   revert m1 m2. fix IH 1.
   intros [m1] m2. cbn. f_equal.
-  destruct m1 as [e | m].
+  destruct m1 as [e | m1].
   - reflexivity.
-  - destruct m as [| f m1'].
+  - destruct m1 as [| f m1'].
     + destruct m2 as [m2]. cbn.
       reflexivity.
     + rewrite -> (IH m1' m2).
@@ -92,9 +92,9 @@ Lemma bind_combine_distr {E A B} (m1 m2 : le_monad E A) (f : A -> le_monad E B) 
 Proof.
   revert m1 m2. fix IH 1.
   intros [m1] m2. cbn. f_equal.
-  destruct m1 as [e | m].
+  destruct m1 as [e | m1].
   - reflexivity.
-  - destruct m as [| x m1'].
+  - destruct m1 as [| x m1'].
     + destruct m2 as [m2]. cbn.
       reflexivity.
     + rewrite -> (IH m1' m2).
@@ -138,7 +138,7 @@ Proof.
   - destruct m as [| f m'].
     + reflexivity.
     + rewrite -> (IH m').
-      destruct (map (fun f => f x) m') as [m'']. cbn.
+      destruct (map (fun f => f x) m') as [m]. cbn.
       reflexivity.
 Qed.
 
@@ -147,9 +147,9 @@ Lemma map_apply {E A B C} (f : B -> C) (m1 : le_monad E (A -> B)) (m2 : le_monad
 Proof.
   revert m1. fix IH 1.
   intros [m1]. cbn. f_equal.
-  destruct m1 as [e | m].
+  destruct m1 as [e | m1].
   - reflexivity.
-  - destruct m as [| g m1'].
+  - destruct m1 as [| g m1'].
     + reflexivity.
     + rewrite <- (IH m1').
       rewrite -> (map_comp f g).
@@ -163,9 +163,9 @@ Lemma apply_assoc {E A B C} (m1 : le_monad E (B -> C)) (m2 : le_monad E (A -> B)
 Proof.
   revert m1. fix IH 1.
   intros [m1]. cbn. f_equal.
-  destruct m1 as [e | m].
+  destruct m1 as [e | m1].
   - reflexivity.
-  - destruct m as [| f m1'].
+  - destruct m1 as [| f m1'].
     + reflexivity.
     + rewrite -> (IH m1').
       rewrite -> map_apply.
@@ -201,12 +201,12 @@ Lemma bind_map {E A B} (m1 : le_monad E (A -> B)) (m2 : le_monad E A) :
   bind m1 (fun f => map f m2) = apply m1 m2.
 Proof.
   revert m1. fix IH 1.
-  intros [m]. cbn. f_equal.
-  destruct m as [e | m].
+  intros [m1]. cbn. f_equal.
+  destruct m1 as [e | m1].
   - reflexivity.
-  - destruct m as [| x m'].
+  - destruct m1 as [| f m1'].
     + reflexivity.
-    + rewrite -> (IH m').
+    + rewrite -> (IH m1').
       reflexivity.
 Qed.
 
@@ -221,7 +221,7 @@ Proof.
     + reflexivity.
     + rewrite <- (IH m').
       rewrite <- bind_combine_distr.
-      destruct (combine (f x) (bind m' f)) as [m'']. cbn.
+      destruct (combine (f x) (bind m' f)) as [m]. cbn.
       reflexivity.
 Qed.
 
