@@ -19,7 +19,7 @@ Example stern_brocot :=
        in
        "go" `(0, 1, 1, 0) }>.
 
-Example level :=
+Example delayed_level :=
   let fix go i n :=
     match n with
     | O => <{ fun () => `"Leaf" }>
@@ -123,9 +123,63 @@ Time Compute (eval_it_prod_int_int depth_it_stack 17 10 stern_brocot).
 Time Compute (eval_it_prod_int_int depth_it_dcont 17 10 stern_brocot).
 Time Compute (eval_it_prod_int_int depth_it_effect 17 10 stern_brocot).
 
-Time Compute (eval_it_int breadth_it_queue 40 20 (level 4)).
-Time Compute (eval_it_int breadth_it_dcont 40 20 (level 4)).
-Time Compute (eval_it_int breadth_it_effect 40 20 (level 4)).
-Time Compute (eval_it_int depth_it_stack 40 20 (level 4)).
-Time Compute (eval_it_int depth_it_dcont 40 20 (level 4)).
-Time Compute (eval_it_int depth_it_effect 40 20 (level 4)).
+Time Compute (eval_it_int breadth_it_queue 40 20 (delayed_level 4)).
+Time Compute (eval_it_int breadth_it_dcont 40 20 (delayed_level 4)).
+Time Compute (eval_it_int breadth_it_effect 40 20 (delayed_level 4)).
+Time Compute (eval_it_int depth_it_stack 40 20 (delayed_level 4)).
+Time Compute (eval_it_int depth_it_dcont 40 20 (delayed_level 4)).
+Time Compute (eval_it_int depth_it_effect 40 20 (delayed_level 4)).
+
+Example level :=
+  let fix go i n :=
+    match n with
+    | O => <{ `"Leaf" }>
+    | S n' => let t := go (i + 1) n' in <{ `"Node" `(i, t, t) }>
+    end
+  in
+  go 0.
+
+Example breadth_list_dcont :=
+  <{ fun "t" =>
+       let fix "go" "t" :=
+         match "t" with
+         | `"Leaf" => ()
+         | `"Node" `("x", "t1", "t2") =>
+             control
+               (fun "k" =>
+                  let "xs" := "k" () in
+                  "go" "t1";
+                  "go" "t2";
+                  "x" :: "xs")
+         end
+       in
+       prompt ("go" "t"; []) }>.
+
+Example depth_list_dcont :=
+  <{ fun "t" =>
+       let fix "go" "t" :=
+         match "t" with
+         | `"Leaf" => ()
+         | `"Node" `("x", "t1", "t2") =>
+             shift
+               (fun "k" =>
+                  let "xs" := "k" () in
+                  "go" "t1";
+                  "go" "t2";
+                  "x" :: "xs")
+         end
+       in
+       reset ("go" "t"; []) }>.
+
+Definition eval_list (candidate : expr) (fuel : nat) (t : expr) :=
+  eval_comp_to_list_int fuel <{ candidate t }>.
+
+Compute (eval_list breadth_list_dcont 100 (level 0)).
+Compute (eval_list breadth_list_dcont 100 (level 1)).
+Compute (eval_list breadth_list_dcont 100 (level 2)).
+Compute (eval_list breadth_list_dcont 100 (level 3)).
+
+Compute (eval_list depth_list_dcont 100 (level 0)).
+Compute (eval_list depth_list_dcont 100 (level 1)).
+Compute (eval_list depth_list_dcont 100 (level 2)).
+Compute (eval_list depth_list_dcont 100 (level 3)).

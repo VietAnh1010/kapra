@@ -1,5 +1,6 @@
 From Stdlib Require Import List String ZArith.
 From shift_reset.core Require Import syntax syntax_notation coerce.
+From shift_reset.interpreter Require Import interpreter.
 From examples Require Import common.
 From examples.stdlib Require Import delayed_list.
 Import ListNotations.
@@ -51,3 +52,42 @@ Definition eval_ephemeral_it (fuel : nat) (t : expr) :=
 
 Time Compute (eval_persistent_it 100 (level 5)).
 Time Compute (eval_ephemeral_it 100 (level 5)).
+
+Example sum_tree :=
+  <{ fun "t" =>
+       let fix "go" "xs" :=
+         let "xs" := "xs" () in
+         match "xs" with
+         | `"Nil" => 0
+         | `"Cons" ("x", "xs'") => "x" + by ("go" "xs'")
+         end
+       in
+       "go" (by (persistent_it "t")) }>.
+
+Example same_fringe :=
+  <{ fun ("t1", "t2") =>
+       let fix "go" ("xs", "ys") :=
+         let "xs" := "xs" () in
+         let "ys" := "ys" () in
+         match "xs", "ys" with
+         | `"Nil", `"Nil" => true
+         | `"Cons" ("x", "xs'"), `"Cons" ("y", "ys'") => "x" = "y" && by ("go" ("xs'", "ys'"))
+         | _ => false
+         end
+       in
+       "go" (by (persistent_it "t1"), by (persistent_it "t2")) }>.
+
+Example tree1 :=
+  <{ `"Node" (`"Leaf" 1, `"Node" (`"Leaf" 2, `"Leaf" 3)) }>.
+
+Example tree2 :=
+  <{ `"Node" (`"Node" (`"Leaf" 1, `"Leaf" 2), `"Leaf" 3) }>.
+
+Example tree3 :=
+  <{ `"Node" (`"Leaf" 1, `"Node" (`"Leaf" 2, `"Leaf" 4)) }>.
+
+Compute (eq_refl : eval_comp 100 <{ sum_tree (`"Leaf" 0) }> = eval_comp 1 <{ 0 }>).
+Compute (eq_refl : eval_comp 100 <{ sum_tree tree1 }> = eval_comp 1 <{ 6 }>).
+
+Compute (eq_refl : eval_comp 100 <{ same_fringe (tree1, tree2) }> = eval_comp 1 <{ true }>).
+Compute (eq_refl : eval_comp 100 <{ same_fringe (tree1, tree3) }> = eval_comp 1 <{ false }>).
