@@ -1,5 +1,5 @@
 From Stdlib Require Import FunctionalExtensionality.
-From shift_reset.monad Require Import signatures signatures_laws accum.
+From kapra.monad Require Import signatures signatures_laws accum.
 
 Lemma map_id {W A} (m : accum W A) :
   map (fun x => x) m = m.

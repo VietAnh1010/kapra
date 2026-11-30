@@ -1,5 +1,5 @@
 From Stdlib Require Import FunctionalExtensionality.
-From shift_reset.monad Require Import signatures signatures_laws cw_monad.
+From kapra.monad Require Import signatures signatures_laws cw_monad.
 
 Module Type MakeSig (W : Monoid).
   Include Make W.

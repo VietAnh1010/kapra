@@ -1,6 +1,6 @@
 From Stdlib Require Import String ZArith.
-From shift_reset.core Require Import syntax syntax_notation coerce.
-From shift_reset.interpreter Require Import interpreter.
+From kapra.core Require Import syntax syntax_notation coerce.
+From kapra.interpreter Require Import interpreter.
 From examples.stdlib Require Import list.
 
 Local Open Scope string_scope.

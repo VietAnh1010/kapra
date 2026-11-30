@@ -1,4 +1,4 @@
-From shift_reset.monad Require Import le_monad.
+From kapra.monad Require Import le_monad.
 
 Lemma map_id {E A} (m : le_monad E A) :
   map (fun x => x) m = m.

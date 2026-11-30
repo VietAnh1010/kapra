@@ -1,4 +1,4 @@
-From shift_reset.monad Require Import cont.
+From kapra.monad Require Import cont.
 
 Lemma map_id {R A} (m : cont R A) :
   map (fun x => x) m = m.

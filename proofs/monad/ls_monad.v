@@ -1,5 +1,5 @@
 From Stdlib Require Import FunctionalExtensionality.
-From shift_reset.monad Require Import ls_monad.
+From kapra.monad Require Import ls_monad.
 
 Lemma map_id {S A} (m : ls_monad S A) :
   map (fun x => x) m = m.

@@ -3,10 +3,10 @@
 A Rocq formalization of a call-by-value language with delimited control
 operators, deep and shallow algebraic effect handlers, and exceptions.
 
-- `shift-reset/core/`: syntax and values (`syntax.v`), notations
+- `kapra/core/`: syntax and values (`syntax.v`), notations
   (`syntax_notation.v`)
-- `shift-reset/interpreter/`: definitional interpreter
-- `shift-reset/monad/`, `proofs/monad/`: monad library and its laws
+- `kapra/interpreter/`: definitional interpreter
+- `kapra/monad/`, `proofs/monad/`: monad library and its laws
 - `examples/`: example programs
 
 ## Writing style
@@ -65,10 +65,10 @@ A lemma stating the equation of one clause of a function is named
 
 ## Code style
 
-- Imports: `From` lines grouped by package in the order `Stdlib`,
-  `shift_reset.lib`, `shift_reset.core`, `shift_reset.monad`,
-  `shift_reset.interpreter`. Within a package, plain `Require` before
-  `Require Import`, and `syntax` first among `shift_reset.core` modules.
+- Imports: `From` lines grouped by package in the order `Stdlib`, `kapra.lib`,
+  `kapra.core`, `kapra.monad`, `kapra.interpreter`. Within a package, plain
+  `Require` before `Require Import`, and `syntax` first among `kapra.core`
+  modules.
 - Monadic map: `f <$> m` for a named function (`VBool <$> equal_val v1 v2`),
   and `let+` for a lambda (`let+ b := equal_val v1 v2 in VBool (negb b)`).
 - Binds: a chain nests to the right with `let*`, never `m >>= f >>= g`. A
@@ -76,7 +76,7 @@ A lemma stating the equation of one clause of a function is named
 
 ## Datatype design
 
-Rules for `shift-reset/core/syntax.v`:
+Rules for `kapra/core/syntax.v`:
 
 - Sequences: use a monomorphic list type, not `list T`. Name it `T` plus `s`
   (`exprs`, `vals`) if its constructors are only Nil and a Cons of one `T` and

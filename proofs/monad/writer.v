@@ -1,4 +1,4 @@
-From shift_reset.monad Require Import signatures signatures_laws writer.
+From kapra.monad Require Import signatures signatures_laws writer.
 
 Lemma map_id {W A} (m : writer W A) :
   map (fun x => x) m = m.

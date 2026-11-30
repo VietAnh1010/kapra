@@ -1,7 +1,7 @@
 From Stdlib Require Import List String ZArith.
-From shift_reset.lib Require Import sum.
-From shift_reset.core Require Import syntax syntax_notation val.
-From shift_reset.interpreter Require Import interpreter error.
+From kapra.lib Require Import sum.
+From kapra.core Require Import syntax syntax_notation val.
+From kapra.interpreter Require Import interpreter error.
 Import ListNotations SumNotations.
 
 Local Open Scope Z_scope.

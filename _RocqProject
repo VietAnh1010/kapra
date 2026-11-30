@@ -1,18 +1,18 @@
--Q shift-reset/lib shift_reset.lib
--Q shift-reset/core shift_reset.core
--Q shift-reset/monad shift_reset.monad
--Q shift-reset/interpreter shift_reset.interpreter
+-Q kapra/lib kapra.lib
+-Q kapra/core kapra.core
+-Q kapra/monad kapra.monad
+-Q kapra/interpreter kapra.interpreter
 -Q examples examples
 -Q examples/stdlib examples.stdlib
 -Q proofs/monad proofs.monad
 -Q proofs/interpreter proofs.interpreter
 
--docroot shift_reset
+-docroot kapra
 
-shift-reset/lib
-shift-reset/core
-shift-reset/monad
-shift-reset/interpreter
+kapra/lib
+kapra/core
+kapra/monad
+kapra/interpreter
 examples/common.v
 examples/stdlib
 proofs/monad

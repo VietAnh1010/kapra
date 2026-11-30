@@ -1,8 +1,8 @@
 From Stdlib Require Import Ascii Bool String Qcanon ZArith.
-From shift_reset.core Require Import syntax env ident loc record vals.
-From shift_reset.monad Require Import es_monad.
-From shift_reset.interpreter Require op prim.
-From shift_reset.interpreter Require Import error iheap imonad interpreter pattern record unwrap.
+From kapra.core Require Import syntax env ident loc record vals.
+From kapra.monad Require Import es_monad.
+From kapra.interpreter Require op prim.
+From kapra.interpreter Require Import error iheap imonad interpreter pattern record unwrap.
 Import ESMonadNotations.
 
 Local Open Scope Z_scope.

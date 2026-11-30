@@ -1,7 +1,7 @@
 From Stdlib Require Import String.
-From shift_reset.core Require Import syntax ident record.
-From shift_reset.monad Require Import except.
-From shift_reset.interpreter Require Import error record.
+From kapra.core Require Import syntax ident record.
+From kapra.monad Require Import except.
+From kapra.interpreter Require Import error record.
 Import ExceptNotations.
 
 Local Open Scope except_scope.

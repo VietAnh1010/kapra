@@ -1,5 +1,5 @@
-From shift_reset.core Require Import syntax loc.
-From shift_reset.interpreter Require Import iheap.
+From kapra.core Require Import syntax loc.
+From kapra.interpreter Require Import iheap.
 
 Lemma fold_unfold_iheap_dealloc_n_O :
   forall (l : loc) (h : iheap), iheap_dealloc_n O l h = Some h.

@@ -1,4 +1,4 @@
-From shift_reset.monad Require Import reader.
+From kapra.monad Require Import reader.
 
 Lemma map_id {R A} (m : reader R A) :
   map (fun x => x) m = m.

@@ -1,5 +1,5 @@
 From Stdlib Require Import FunctionalExtensionality.
-From shift_reset.monad Require Import ce_monad.
+From kapra.monad Require Import ce_monad.
 
 Lemma reset_idemp {R R' E} (m : ce_monad R E R) :
   @reset R R' E (reset m) = reset m.

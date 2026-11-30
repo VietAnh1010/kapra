@@ -1,5 +1,5 @@
 From Stdlib Require Import FunctionalExtensionality.
-From shift_reset.monad Require Import ces_monad.
+From kapra.monad Require Import ces_monad.
 
 Lemma bind_pure_l {R E S A B} (x : A) (f : A -> ces_monad R E S B) :
   bind (pure x) f = f x.

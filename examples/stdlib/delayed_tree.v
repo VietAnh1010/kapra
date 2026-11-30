@@ -1,5 +1,5 @@
 From Stdlib Require Import String.
-From shift_reset.core Require Import syntax syntax_notation coerce.
+From kapra.core Require Import syntax syntax_notation coerce.
 
 Local Open Scope string_scope.
 Local Open Scope term_scope.

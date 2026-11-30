@@ -1,5 +1,5 @@
 From Stdlib Require Import List String ZArith.
-From shift_reset.core Require Import syntax syntax_notation coerce.
+From kapra.core Require Import syntax syntax_notation coerce.
 From examples Require Import common.
 From examples.stdlib Require Import list.
 Import ListNotations.
