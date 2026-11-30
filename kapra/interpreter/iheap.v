@@ -39,12 +39,11 @@ Definition iheap_write (l : loc) (v : val) (h : iheap) : option iheap :=
 Definition iheap_dealloc (l : loc) (h : iheap) : option iheap :=
   let (m, l') := h in if LocMap.member l m then Some (IHeap (LocMap.remove l m) l') else None.
 
-Fixpoint iheap_dealloc_n (n : nat) (l : loc) (h : iheap) : option iheap :=
-  match n with
-  | O => Some h
-  | S n' =>
-      match iheap_dealloc l h with
-      | None => None
-      | Some h => iheap_dealloc_n n' (loc_succ l) h
-      end
-  end.
+Definition iheap_dealloc_n (n : nat) (l : loc) (h : iheap) : option iheap :=
+  let (m, l') := h in
+  let fix go n m l :=
+    match n with
+    | O => Some (IHeap m l')
+    | S n' => if LocMap.member l m then go n' (LocMap.remove l m) (loc_succ l) else None
+    end
+  in go n m l.
