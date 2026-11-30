@@ -67,15 +67,14 @@ Example shift1 :=
 Compute (eq_refl : test_comp 2 shift1 <{ 540 }>).
 
 Example handle_exception (tag : string) :=
-  <{ let "r" := ref false in
-     try (raise (`tag 10)) with
-     | `"Segfault" "code" => "r" <- "code" = 10; !"r"
-     | `"StackOverflow" _ => false
+  <{ try (raise (`tag 10)) with
+     | `"Exn1" "code" => true
+     | `"Exn2" _ => false
      | "exn" => raise "exn"
      end }>.
 
-Compute (eq_refl : test_comp 1 (handle_exception "Segfault") <{ true }>).
-Compute (eq_refl : test_comp 1 (handle_exception "StackOverflow") <{ false }>).
+Compute (eq_refl : test_comp 1 (handle_exception "Exn1") <{ true }>).
+Compute (eq_refl : test_comp 1 (handle_exception "Exn2") <{ false }>).
 Compute (eq_refl : test_comp 1 (handle_exception "Exception") <{ raise (`"Exception" 10) }>).
 
 Example unhandled_effect :=
@@ -101,55 +100,55 @@ Example run_ex :=
 Example basic_exn_eff :=
   <{ fun () =>
        handle
-         ((handle
-             (try
-                (let "eff0" := `"Effect0" 0 in
-                 let "eff1" := `"Effect1" 1 in
-                 let "exn" := `"Exception" in
-                 perform "eff0";
-                 print "eff0";
-                 perform "eff1";
-                 print "eff1";
-                 raise "exn";
-                 print "exn")
-              with
-              | `"RuntimeException" "x" => print "x"
-              | `"Exception" => print `"Exception"
-              end)
-           with
-           | `"Effect1" "x", "k" => print "x"; "k" ()
-           | `"Effect2" "x", _ => print (`"Effect2" "x")
-           end);
-          let "eff2" := `"Effect2" 2 in
-          perform "eff2";
-          print "eff2";
-          let "final_msg" := 69 in
-          print "final_msg")
+         (handle
+            (try
+               (let "eff0" := `"Effect0" 0 in
+                let "eff1" := `"Effect1" 1 in
+                let "exn" := `"Exception" in
+                perform "eff0";
+                print "eff0";
+                perform "eff1";
+                print "eff1";
+                raise "exn";
+                print "exn")
+             with
+             | `"Failure" "s" => print "s"
+             | `"Exception" as "e" => print "e"
+             end)
+          with
+          | `"Effect1" "x", "k" => print "x"; "k" ()
+          | (`"Effect2" "x" as "e"), _ => print "e"
+          end;
+          perform (`"Effect2" 2);
+          print 69)
        with
        | `"Effect0" "x", "k" => print "x"; "k" ()
-       | `"Effect2" "x", "k" => print (`"Effect2" "x"); "k" ()
+       | (`"Effect2" "x" as "e"), "k" => print "e"; "k" ()
        end }>.
 
-Compute (eq_refl : test_comp 100 <{ run_ex basic_exn_eff }> <{ [0; `"Effect0" 0; 1; `"Effect1" 1; `"Exception"; `"Effect2" 2; `"Effect2" 2; 69] }>).
+Compute (eq_refl : test_comp 20 <{ run_ex basic_exn_eff }> <{ [0; `"Effect0" 0; 1; `"Effect1" 1; `"Exception"; `"Effect2" 2; 69] }>).
 
 Example collatz :=
-  <{ fun "k" =>
-       let fix "collatz_len" "n" :=
-         if "n" = 1 then 1
-         else
-           by (if "n" mod 2 = 0
-               then "collatz_len" ("n" / 2)
-               else "collatz_len" (3 * "n" + 1)) + 1
+  <{ fun "n" =>
+       let "i_ref" := ref 1 in
+       let "l_ref" := ref 1 in
+       let "collatz_len" "i" :=
+         "i_ref" <- "i";
+         "l_ref" <- 1;
+         while (!"i_ref" <> 1) do
+           ("i_ref" <- by (if !"i_ref" mod 2 = 0 then !"i_ref" / 2 else 3 * !"i_ref" + 1);
+            "l_ref" <- !"l_ref" + 1);
+         !"l_ref"
        in
-       let "max_len" := ref 0 in
-       let "n_of_max_len" := ref 0 in
-       (for "i" from 1 upto "k" do
-          let "len" := "collatz_len" "i" in
-          if "len" > !"max_len" then
-            "max_len" <- "len";
-            "n_of_max_len" <- "i"
+       let "mi_ref" := ref 0 in
+       let "ml_ref" := ref 0 in
+       for "i" from 1 upto "n" do
+         (let "l" := "collatz_len" "i" in
+          if "l" > !"ml_ref" then
+            "mi_ref" <- "i";
+            "ml_ref" <- "l"
           else ());
-       !"n_of_max_len", !"max_len" }>.
+       !"mi_ref", !"ml_ref" }>.
 
 Time Compute (eval_comp 150 <{ collatz 500 }>).
 
@@ -177,11 +176,11 @@ Example loop :=
        let "f" () :=
          print !"clock";
          "clock" <- !"clock" + 1;
-         let "f" := perform `"Foo" in
+         let "f" := perform () in
          "f" ()
        in
        handle ("f" ()) with
-       | `"Foo", "k" => "k" "f"
+       | (), "k" => "k" "f"
        end }>.
 
 Compute (run_comp 10 <{ run_ex loop }>).

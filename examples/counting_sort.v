@@ -10,23 +10,23 @@ Local Open Scope term_scope.
 
 Example counting_sort_lt_10 :=
   <{ fun "xs" =>
-       let "ref_xs" := ref "xs" in
-       let "arr_fs" := array [0; 0; 0; 0; 0; 0; 0; 0; 0; 0] in
-       (try
-          (while true do
-             (match !"ref_xs" with
-              | [] => raise `"Exit"
-              | "x" :: "xs'" =>
-                  "arr_fs".["x"] <- "arr_fs".["x"] + 1;
-                  "ref_xs" <- "xs'"
-              end))
-        with
-        | `"Exit" => ()
-        end);
-       (for "i" from 9 downto 0 do
-          (for _ from ("arr_fs".["i"]) downto 1 do
-             "ref_xs" <- "i" :: !"ref_xs"));
-       !"ref_xs" }>.
+       let "xs_ref" := ref "xs" in
+       let "cs_arr" := %"array_make" (10, 0) in
+       try
+         (while true do
+            match !"xs_ref" with
+            | [] => raise `"Exit"
+            | "x" :: "xs'" =>
+                "cs_arr".["x"] <- "cs_arr".["x"] + 1;
+                "xs_ref" <- "xs'"
+            end)
+       with
+       | `"Exit" => ()
+       end;
+       for "i" from 9 downto 0 do
+         (for _ from ("cs_arr".["i"]) downto 1 do
+            "xs_ref" <- "i" :: !"xs_ref");
+       !"xs_ref" }>.
 
 Definition eval_counting_sort_lt_10 (fuel : nat) (xs : list Z) :=
   eval_comp fuel <{ counting_sort_lt_10 {list_int_to_expr xs} }>.
