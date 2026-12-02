@@ -18,12 +18,12 @@ Definition except_to_se_monad {S E A} (m : except.t E A) : se_monad S E A :=
   SEMonad
     (fun s =>
        match run_except m with
-       | inl e => inl e
-       | inr x => inr (x, s)
+       | inl e => PEThrow e
+       | inr x => PEPure x s
        end).
 
 Definition state_to_se_monad {S E A} (m : state.t S A) : se_monad S E A :=
-  SEMonad (fun s => inr (run_state m s)).
+  SEMonad (fun s => let (x, s) := run_state m s in PEPure x s).
 
 Definition except_to_ec_monad {E R A} (m : except.t E A) : ec_monad E R A :=
   ECMonad

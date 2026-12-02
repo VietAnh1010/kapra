@@ -35,7 +35,7 @@ Definition reset {R R' S} (m : cs_monad R S R) : cs_monad R' S R :=
   CSMonad (fun k s => let (x, s) := run_cs_monad m pair s in k x s).
 
 Definition shift {R R' S A} (f : (A -> cs_monad R' S R) -> cs_monad R S R) : cs_monad R S A :=
-  CSMonad (fun k s => run_cs_monad (f (fun x => CSMonad (fun k' s => let (y, s) := k x s in k' y s))) pair s).
+  CSMonad (fun k => run_cs_monad (f (fun x => CSMonad (fun k' s => let (y, s) := k x s in k' y s))) pair).
 
 Definition get {R S} : cs_monad R S S :=
   CSMonad (fun k s => k s s).
@@ -56,7 +56,7 @@ Definition map_cont {R S A} (f : R -> R) (m : cs_monad R S A) : cs_monad R S A :
   CSMonad (fun k s => let (x, s) := run_cs_monad m k s in (f x, s)).
 
 Definition map_state {R S A B} (f : A * S -> B * S) (m : cs_monad R S A) : cs_monad R S B :=
-  CSMonad (fun k s => run_cs_monad m (fun x s => let (y, s) := f (x, s) in k y s) s).
+  CSMonad (fun k => run_cs_monad m (fun x s => let (y, s) := f (x, s) in k y s)).
 
 Definition with_state {R S A} (f : S -> S) (m : cs_monad R S A) : cs_monad R S A :=
   CSMonad (fun k s => run_cs_monad m k (f s)).
