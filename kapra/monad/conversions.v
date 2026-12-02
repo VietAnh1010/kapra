@@ -1,13 +1,18 @@
-From kapra.monad Require Import signatures.
+From kapra.monad Require Import datatypes signatures.
 From kapra.monad Require Import accum cont except reader select state writer.
 From kapra.monad Require Import ce_monad cs_monad ec_monad es_monad sc_monad se_monad.
 From kapra.monad Require Import ces_monad esc_monad.
 
 Definition except_to_es_monad {E S A} (m : except.t E A) : es_monad E S A :=
-  ESMonad (fun s => (run_except m, s)).
+  ESMonad
+    (fun s =>
+       match run_except m with
+       | inl e => EPThrow e s
+       | inr x => EPPure x s
+       end).
 
 Definition state_to_es_monad {E S A} (m : state.t S A) : es_monad E S A :=
-  ESMonad (fun s => let (x, s) := run_state m s in (inr x, s)).
+  ESMonad (fun s => let (x, s) := run_state m s in EPPure x s).
 
 Definition except_to_se_monad {S E A} (m : except.t E A) : se_monad S E A :=
   SEMonad
@@ -55,7 +60,7 @@ Definition except_to_ces_monad {R E S A} (m : except.t E A) : ces_monad R E S A 
   CESMonad
     (fun k s =>
        match run_except m with
-       | inl e => (inl e, s)
+       | inl e => EPThrow e s
        | inr x => k x s
        end).
 
@@ -65,19 +70,17 @@ Definition state_to_ces_monad {R E S A} (m : state.t S A) : ces_monad R E S A :=
 Definition es_monad_to_esc_monad {E S R A} (m : es_monad E S A) : esc_monad E S R A :=
   ESCMonad
     (fun s h k =>
-       let (m, s) := run_es_monad m s in
-       match m with
-       | inl e => h e s
-       | inr x => k x s
+       match run_es_monad m s with
+       | EPThrow e s => h e s
+       | EPPure x s => k x s
        end).
 
 Definition es_monad_to_ces_monad {R E S A} (m : es_monad E S A) : ces_monad R E S A :=
   CESMonad
     (fun k s =>
-       let (m, s) := run_es_monad m s in
-       match m with
-       | inl e => (inl e, s)
-       | inr x => k x s
+       match run_es_monad m s with
+       | EPThrow e s => EPThrow e s
+       | EPPure x s => k x s
        end).
 
 Definition select_to_cont {R A} (m : select.t R A) : cont.t R A :=

@@ -1,4 +1,6 @@
-Record ces_monad (R E S A : Type) : Type := CESMonad { run_ces_monad : (A -> S -> (E + R) * S) -> S -> (E + R) * S }.
+From kapra.monad Require Import datatypes.
+
+Record ces_monad (R E S A : Type) : Type := CESMonad { run_ces_monad : (A -> S -> ep_result E S R) -> S -> ep_result E S R }.
 Definition t : Type -> Type -> Type -> Type -> Type := ces_monad.
 
 Arguments CESMonad {R E S A} _.
@@ -34,34 +36,32 @@ Definition callcc {R E S A B} (f : (A -> ces_monad R E S B) -> ces_monad R E S A
 Definition reset {R R' E S} (m : ces_monad R E S R) : ces_monad R' E S R :=
   CESMonad
     (fun k s =>
-       let (m, s) := run_ces_monad m (fun x s => (inr x, s)) s in
-       match m with
-       | inl e => (inl e, s)
-       | inr x => k x s
+       match run_ces_monad m EPPure s with
+       | EPThrow e s => EPThrow e s
+       | EPPure x s => k x s
        end).
 
 Definition shift {R R' E S A} (f : (A -> ces_monad R' E S R) -> ces_monad R E S R) : ces_monad R E S A :=
   CESMonad
-    (fun k s =>
+    (fun k =>
        run_ces_monad
          (f (fun x =>
                CESMonad
                  (fun k' s =>
-                    let (m, s) := k x s in
-                    match m with
-                    | inl e => (inl e, s)
-                    | inr y => k' y s
+                    match k x s with
+                    | EPThrow e s => EPThrow e s
+                    | EPPure y s => k' y s
                     end)))
-         (fun x s => (inr x, s)) s).
+         EPPure).
 
 Definition throw {R E S A} (e : E) : ces_monad R E S A :=
-  CESMonad (fun _ s => (inl e, s)).
+  CESMonad (fun _ => EPThrow e).
 
 Definition except {R E S A} (m : E + A) : ces_monad R E S A :=
   CESMonad
     (fun k s =>
        match m with
-       | inl e => (inl e, s)
+       | inl e => EPThrow e s
        | inr x => k x s
        end).
 
@@ -83,14 +83,13 @@ Definition modify {R E S} (f : S -> S) : ces_monad R E S unit :=
 Definition map_cont {R E S A} (f : R -> R) (m : ces_monad R E S A) : ces_monad R E S A :=
   CESMonad
     (fun k s =>
-       let (m, s) := run_ces_monad m k s in
-       match m with
-       | inl e => (inl e, s)
-       | inr x => (inr (f x), s)
+       match run_ces_monad m k s with
+       | EPThrow e s => EPThrow e s
+       | EPPure x s => EPPure (f x) s
        end).
 
 Definition map_state {R E S A B} (f : A * S -> B * S) (m : ces_monad R E S A) : ces_monad R E S B :=
-  CESMonad (fun k s => run_ces_monad m (fun x s => let (y, s) := f (x, s) in k y s) s).
+  CESMonad (fun k => run_ces_monad m (fun x s => let (y, s) := f (x, s) in k y s)).
 
 Definition with_state {R E S A} (f : S -> S) (m : ces_monad R E S A) : ces_monad R E S A :=
   CESMonad (fun k s => run_ces_monad m k (f s)).
