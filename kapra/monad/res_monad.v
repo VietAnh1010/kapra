@@ -140,6 +140,14 @@ Definition finally {R E S A B} (m1 : res_monad R E S A) (m2 : res_monad R E S B)
            end
        end).
 
+Definition combine {R E S A} (m1 m2 : res_monad R E S A) : res_monad R E S A :=
+  RESMonad
+    (fun r s =>
+       match run_res_monad m1 r s with
+       | EPThrow _ s => run_res_monad m2 r s
+       | EPPure x s => EPPure x s
+       end).
+
 Definition with_reader {R' R E S A} (f : R' -> R) (m : res_monad R E S A) : res_monad R' E S A :=
   RESMonad (fun r => run_res_monad m (f r)).
 
@@ -195,6 +203,7 @@ Module RESMonadNotations.
   Notation "m1 <* m2" := (seq_left m1 m2) (at level 55, left associativity) : res_monad_scope.
   Notation "m1 *> m2" := (seq_right m1 m2) (at level 55, left associativity) : res_monad_scope.
   Notation "m >>= f" := (bind m f) (at level 50, left associativity) : res_monad_scope.
+  Notation "m1 <|> m2" := (combine m1 m2) (at level 55, left associativity) : res_monad_scope.
 
   Notation "let+ x := m 'in' k" := (map (fun x => k) m) (at level 200, x binder, right associativity) : res_monad_scope.
   Notation "let* x := m 'in' k" := (bind m (fun x => k)) (at level 200, x binder, right associativity) : res_monad_scope.

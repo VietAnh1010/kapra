@@ -131,6 +131,14 @@ Definition finally {S E A B} (m1 : se_monad S E A) (m2 : se_monad S E B) : se_mo
            end
        end).
 
+Definition combine {S E A} (m1 m2 : se_monad S E A) : se_monad S E A :=
+  SEMonad
+    (fun s =>
+       match run_se_monad m1 s with
+       | PEThrow _ => run_se_monad m2 s
+       | PEPure x s => PEPure x s
+       end).
+
 Definition map_except {S E E' A B} (f : E + A -> E' + B) (m : se_monad S E A) : se_monad S E' B :=
   SEMonad
     (fun s =>
@@ -177,6 +185,7 @@ Module SEMonadNotations.
   Notation "m1 <* m2" := (seq_left m1 m2) (at level 55, left associativity) : se_monad_scope.
   Notation "m1 *> m2" := (seq_right m1 m2) (at level 55, left associativity) : se_monad_scope.
   Notation "m >>= f" := (bind m f) (at level 50, left associativity) : se_monad_scope.
+  Notation "m1 <|> m2" := (combine m1 m2) (at level 55, left associativity) : se_monad_scope.
 
   Notation "let+ x := m 'in' k" := (map (fun x => k) m) (at level 200, x binder, right associativity) : se_monad_scope.
   Notation "let* x := m 'in' k" := (bind m (fun x => k)) (at level 200, x binder, right associativity) : se_monad_scope.

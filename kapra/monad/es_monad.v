@@ -116,6 +116,14 @@ Definition finally {E S A B} (m1 : es_monad E S A) (m2 : es_monad E S B) : es_mo
            end
        end).
 
+Definition combine {E S A} (m1 m2 : es_monad E S A) : es_monad E S A :=
+  ESMonad
+    (fun s =>
+       match run_es_monad m1 s with
+       | EPThrow _ s => run_es_monad m2 s
+       | EPPure x s => EPPure x s
+       end).
+
 Definition get {E S} : es_monad E S S :=
   ESMonad (fun s => EPPure s s).
 
@@ -177,6 +185,7 @@ Module ESMonadNotations.
   Notation "m1 <* m2" := (seq_left m1 m2) (at level 55, left associativity) : es_monad_scope.
   Notation "m1 *> m2" := (seq_right m1 m2) (at level 55, left associativity) : es_monad_scope.
   Notation "m >>= f" := (bind m f) (at level 50, left associativity) : es_monad_scope.
+  Notation "m1 <|> m2" := (combine m1 m2) (at level 55, left associativity) : es_monad_scope.
 
   Notation "let+ x := m 'in' k" := (map (fun x => k) m) (at level 200, x binder, right associativity) : es_monad_scope.
   Notation "let* x := m 'in' k" := (bind m (fun x => k)) (at level 200, x binder, right associativity) : es_monad_scope.
