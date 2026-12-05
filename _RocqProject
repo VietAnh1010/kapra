@@ -1,19 +1,19 @@
-# -Q kapra/lib kapra.lib
-# -Q kapra/core kapra.core
+-Q kapra/lib kapra.lib
+-Q kapra/core kapra.core
 -Q kapra/monad kapra.monad
-# -Q kapra/interpreter kapra.interpreter
-# -Q examples examples
-# -Q examples/stdlib examples.stdlib
-# -Q proofs/monad proofs.monad
-# -Q proofs/interpreter proofs.interpreter
+-Q kapra/interpreter kapra.interpreter
+-Q examples examples
+-Q examples/stdlib examples.stdlib
+-Q proofs/monad proofs.monad
+-Q proofs/interpreter proofs.interpreter
 
 -docroot kapra
 
-# kapra/lib
-# kapra/core
+kapra/lib
+kapra/core
 kapra/monad
-# kapra/interpreter
-# examples/common.v
-# examples/stdlib
-# proofs/monad
-# proofs/interpreter
+kapra/interpreter
+examples/common.v
+examples/stdlib
+proofs/monad
+proofs/interpreter

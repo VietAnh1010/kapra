@@ -1,6 +1,6 @@
 From Stdlib Require Import Bool String ZArith.
 From kapra.core Require Import syntax env fix_mut_defs ident loc record vals.
-From kapra.monad Require Import es_monad.
+From kapra.monad Require Import datatypes es_monad.
 From kapra.interpreter Require op prim.
 From kapra.interpreter Require Import error iheap imonad pattern record unwrap.
 Import ESMonadNotations.
@@ -460,11 +460,17 @@ with dispatch_prim (fuel : nat) (l : ident) (v : val) : ivh_monad val :=
 Definition interpret_comp (fuel : nat) (c : comp) (rho : env) (k : kont) : ivh_monad val :=
   irh_monad_to_ivh_monad (interpret_comp' fuel c rho k).
 
-Definition run_comp (fuel : nat) (c : comp) : (val + val) * iheap :=
+Definition run_comp (fuel : nat) (c : comp) : ep_result val iheap val :=
   run_es_monad (interpret_comp fuel c EnvNil KNil) iheap_empty.
 
 Definition eval_comp (fuel : nat) (c : comp) : val + val :=
-  fst (run_comp fuel c).
+  match run_comp fuel c with
+  | EPThrow e _ => inl e
+  | EPPure x _ => inr x
+  end.
 
 Definition exec_comp (fuel : nat) (c : comp) : iheap :=
-  snd (run_comp fuel c).
+  match run_comp fuel c with
+  | EPThrow _ h => h
+  | EPPure _ h => h
+  end.
