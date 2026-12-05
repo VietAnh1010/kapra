@@ -1,5 +1,4 @@
 From Stdlib Require Import List.
-Import ListNotations.
 
 Record lc_monad (R A : Type) : Type := LCMonad { run_lc_monad : R -> (A -> R -> R) -> R }.
 Definition t : Type -> Type -> Type := lc_monad.
