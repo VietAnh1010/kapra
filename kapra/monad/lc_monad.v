@@ -40,13 +40,8 @@ Definition combine {R A} (m1 m2 : lc_monad R A) : lc_monad R A :=
 Definition cons {R A} (x : A) (m : lc_monad R A) : lc_monad R A :=
   LCMonad (fun r k => k x (run_lc_monad m r k)).
 
-Fixpoint of_list {R A} (xs : list A) : lc_monad R A :=
-  LCMonad
-    (fun r k =>
-       match xs with
-       | [] => r
-       | x :: xs' => k x (run_lc_monad (of_list xs') r k)
-       end).
+Definition of_list {R A} (xs : list A) : lc_monad R A :=
+  LCMonad (fun r k => fold_right k r xs).
 
 Definition cont {R A} (f : (A -> R) -> R) : lc_monad R A :=
   LCMonad (fun r k => f (fun x => k x r)).

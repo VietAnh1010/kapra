@@ -54,16 +54,16 @@ Definition tell {W} (w : W) : writer W unit :=
   Writer (tt, w).
 
 Definition listen {W A} (m : writer W A) : writer W (A * W) :=
-  Writer (let (x, w) := run_writer m in (x, w, w)).
+  Writer (let (x, w) := run_writer m in ((x, w), w)).
 
 Definition pass {W A} (m : writer W (A * (W -> W))) : writer W A :=
-  Writer (let '(x, f, w) := run_writer m in (x, f w)).
+  Writer (let '((x, f), w) := run_writer m in (x, f w)).
 
 Definition censor {W A} (f : W -> W) (m : writer W A) : writer W A :=
   Writer (let (x, w) := run_writer m in (x, f w)).
 
 Definition listens {W A B} (f : W -> B) (m : writer W A) : writer W (A * B) :=
-  Writer (let (x, w) := run_writer m in (x, f w, w)).
+  Writer (let (x, w) := run_writer m in ((x, f w), w)).
 
 Definition map_writer {W W' A B} (f : A * W -> B * W') (m : writer W A) : writer W' B :=
   Writer (f (run_writer m)).

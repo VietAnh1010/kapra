@@ -5,7 +5,7 @@ Arguments State {S A} _.
 Arguments run_state {S A} _ _.
 
 Definition pure {S A} (x : A) : state S A :=
-  State (fun s => (x, s)).
+  State (pair x).
 
 Definition map {S A B} (f : A -> B) (m : state S A) : state S B :=
   State (fun s => let (x, s) := run_state m s in (f x, s)).
