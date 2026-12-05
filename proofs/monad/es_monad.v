@@ -6,8 +6,7 @@ Lemma map_id {E S A} (m : es_monad E S A) :
 Proof.
   cbv. destruct m as [m]. f_equal.
   apply functional_extensionality. intros s.
-  destruct (m s) as [m' s'].
-  destruct m' as [e | x].
+  destruct (m s) as [e s' | x s'].
   - reflexivity.
   - reflexivity.
 Qed.
@@ -18,8 +17,7 @@ Proof.
   cbv. f_equal.
   apply functional_extensionality. intros s.
   destruct m as [m].
-  destruct (m s) as [m' s'].
-  destruct m' as [e | x].
+  destruct (m s) as [e s' | x s'].
   - reflexivity.
   - reflexivity.
 Qed.
@@ -33,8 +31,7 @@ Lemma bind_pure_r {E S A} (m : es_monad E S A) :
 Proof.
   cbv. destruct m as [m]. f_equal.
   apply functional_extensionality. intros s.
-  destruct (m s) as [m' s'].
-  destruct m' as [e | x].
+  destruct (m s) as [e s' | x s'].
   - reflexivity.
   - reflexivity.
 Qed.
@@ -45,8 +42,7 @@ Proof.
   cbv. f_equal.
   apply functional_extensionality. intros s.
   destruct m as [m].
-  destruct (m s) as [m' s'].
-  destruct m' as [e | x].
+  destruct (m s) as [e s' | x s'].
   - reflexivity.
   - reflexivity.
 Qed.

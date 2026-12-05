@@ -1,5 +1,5 @@
 From Stdlib Require Import FunctionalExtensionality.
-From kapra.monad Require Import ces_monad.
+From kapra.monad Require Import datatypes ces_monad.
 
 Lemma bind_pure_l {R E S A B} (x : A) (f : A -> ces_monad R E S B) :
   bind (pure x) f = f x.
@@ -20,8 +20,7 @@ Proof.
   apply functional_extensionality. intros k.
   apply functional_extensionality. intros s.
   destruct m as [m].
-  destruct (m (fun x s => (inr x, s)) s) as [m' s'].
-  destruct m' as [e | x].
+  destruct (m EPPure s) as [e s' | x s'].
   - reflexivity.
   - reflexivity.
 Qed.
@@ -34,16 +33,14 @@ Proof.
   apply functional_extensionality. intros s.
   destruct m as [m].
   apply (f_equal (fun k' =>
-                    let (m, s) := m k' s in
-                    match m with
-                    | inl e => (inl e, s)
-                    | inr x => k x s
+                    match m k' s with
+                    | EPThrow e s => EPThrow e s
+                    | EPPure x s => k x s
                     end)).
   apply functional_extensionality. intros x.
   apply functional_extensionality. intros s'.
   destruct (f x) as [m'].
-  destruct (m' (fun x s => (inr x, s)) s') as [m'' s''].
-  destruct m'' as [e | x'].
+  destruct (m' EPPure s') as [e s'' | x' s''].
   - reflexivity.
   - reflexivity.
 Qed.
