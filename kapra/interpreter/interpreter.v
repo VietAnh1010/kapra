@@ -465,8 +465,8 @@ Definition run_comp (fuel : nat) (c : comp) : ep_result val iheap val :=
 
 Definition eval_comp (fuel : nat) (c : comp) : val + val :=
   match run_comp fuel c with
-  | EPThrow e _ => inl e
-  | EPPure x _ => inr x
+  | EPThrow v _ => inl v
+  | EPPure v _ => inr v
   end.
 
 Definition exec_comp (fuel : nat) (c : comp) : iheap :=
