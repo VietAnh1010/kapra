@@ -32,6 +32,14 @@ Fixpoint ls_step_combine {S A} (m1 : ls_step S A) (m2 : S -> ls_step S A) : ls_s
 Definition combine {S A} (m1 m2 : ls_monad S A) : ls_monad S A :=
   LSMonad (fun s => ls_step_combine (run_ls_monad m1 s) (run_ls_monad m2)).
 
+Definition split {S A} (m : ls_monad S A) : ls_monad S (option (A * ls_monad S A)) :=
+  LSMonad
+    (fun s =>
+       match run_ls_monad m s with
+       | LSEmpty s => LSCons None LSEmpty s
+       | LSCons x m' s => LSCons (Some (x, LSMonad m')) LSEmpty s
+       end).
+
 Fixpoint ls_step_map {S A B} (f : A -> B) (m : ls_step S A) : ls_step S B :=
   match m with
   | LSEmpty s => LSEmpty s

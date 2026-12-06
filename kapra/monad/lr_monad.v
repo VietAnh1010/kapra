@@ -32,6 +32,14 @@ Fixpoint lr_step_combine {R A} (m1 : lr_step R A) (m2 : R -> lr_step R A) (r : R
 Definition combine {R A} (m1 m2 : lr_monad R A) : lr_monad R A :=
   LRMonad (fun r => lr_step_combine (run_lr_monad m1 r) (run_lr_monad m2) r).
 
+Definition split {R A} (m : lr_monad R A) : lr_monad R (option (A * lr_monad R A)) :=
+  LRMonad
+    (fun r =>
+       match run_lr_monad m r with
+       | LREmpty => LRCons None (fun _ => LREmpty)
+       | LRCons x m' => LRCons (Some (x, LRMonad m')) (fun _ => LREmpty)
+       end).
+
 Fixpoint lr_step_map {R A B} (f : A -> B) (m : lr_step R A) : lr_step R B :=
   match m with
   | LREmpty => LREmpty

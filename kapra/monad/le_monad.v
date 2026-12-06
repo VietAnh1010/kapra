@@ -35,6 +35,13 @@ Fixpoint le_step_combine {E A} (m1 m2 : le_step E A) : le_step E A :=
 Definition combine {E A} (m1 m2 : le_monad E A) : le_monad E A :=
   LEMonad (le_step_combine (run_le_monad m1) (run_le_monad m2)).
 
+Definition split {E A} (m : le_monad E A) : le_monad E (option (A * le_monad E A)) :=
+  LEMonad match run_le_monad m with
+    | LEThrow e => LEThrow e
+    | LEEmpty => LECons None LEEmpty
+    | LECons x m' => LECons (Some (x, LEMonad m')) LEEmpty
+    end.
+
 Fixpoint le_step_map {E A B} (f : A -> B) (m : le_step E A) : le_step E B :=
   match m with
   | LEThrow e => LEThrow e
