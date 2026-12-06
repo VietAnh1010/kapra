@@ -103,6 +103,14 @@ Proof.
   intros s. exact (lemma (f x s)).
 Qed.
 
+Lemma split_empty {S A} :
+  split (@empty S A) = pure None.
+Proof. cbv. reflexivity. Qed.
+
+Lemma split_cons {S A} (x : A) (m : ls_monad S A) :
+  split (cons x m) = pure (Some (x, m)).
+Proof. cbv. destruct m as [m]. reflexivity. Qed.
+
 Lemma ls_step_map_id {S A} (m : ls_step S A) :
   ls_step_map (fun x => x) m = m.
 Proof.
