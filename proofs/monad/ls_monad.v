@@ -419,6 +419,18 @@ Proof.
   exact (ls_step_bind_assoc (run_ls_monad m s) (fun x => run_ls_monad (f x)) (fun x => run_ls_monad (g x))).
 Qed.
 
+Lemma get_put {S} :
+  bind (@get S) put = pure tt.
+Proof. cbv. reflexivity. Qed.
+
+Lemma put_get {S} (s : S) :
+  seq_right (put s) get = seq_right (put s) (pure s).
+Proof. cbv. reflexivity. Qed.
+
+Lemma put_put {S} (s1 s2 : S) :
+  seq_right (put s1) (put s2) = put s2.
+Proof. cbv. reflexivity. Qed.
+
 Lemma ls_step_with_state_id {S A} (m : ls_step S A) :
   ls_step_with_state (fun s => s) m = m.
 Proof.

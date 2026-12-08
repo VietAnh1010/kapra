@@ -436,6 +436,10 @@ Proof.
   exact (lr_step_bind_assoc (run_lr_monad m r) (fun x => run_lr_monad (f x)) (fun x => run_lr_monad (g x)) r).
 Qed.
 
+Lemma ask_ask {R} :
+  apply (map pair (@ask R)) ask = map (fun r => (r, r)) ask.
+Proof. cbv. reflexivity. Qed.
+
 Lemma lr_step_local_id {R A} (m : lr_step R A) :
   lr_step_local (fun r => r) m = m.
 Proof.
