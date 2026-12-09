@@ -12,14 +12,14 @@ Inductive pe_result (P E A : Type) : Type :=
 Arguments PEThrow {P E A} _.
 Arguments PEPure {P E A} _ _.
 
-Inductive eop_result (E P A : Type) : Type :=
-| EOPEmpty : P -> eop_result E P A
-| EOPThrow : E -> P -> eop_result E P A
-| EOPPure : A -> P -> eop_result E P A.
+Inductive oep_result (E P A : Type) : Type :=
+| OEPEmpty : P -> oep_result E P A
+| OEPThrow : E -> P -> oep_result E P A
+| OEPPure : A -> P -> oep_result E P A.
 
-Arguments EOPEmpty {E P A} _.
-Arguments EOPThrow {E P A} _ _.
-Arguments EOPPure {E P A} _ _.
+Arguments OEPEmpty {E P A} _.
+Arguments OEPThrow {E P A} _ _.
+Arguments OEPPure {E P A} _ _.
 
 Inductive triple (A B C : Type) : Type :=
 | Triple : A -> B -> C -> triple A B C.
