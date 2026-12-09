@@ -1,68 +1,53 @@
 From Stdlib Require Import List.
 Import ListNotations.
 
-Inductive le_step (E A : Type) : Type :=
-| LEThrow : E -> le_step E A
-| LEEmpty : le_step E A
-| LECons : A -> le_step E A -> le_step E A.
+Inductive le_monad (E A : Type) : Type :=
+| LEThrow : E -> le_monad E A
+| LEEmpty : le_monad E A
+| LECons : A -> le_monad E A -> le_monad E A.
+
+Definition t : Type -> Type -> Type := le_monad.
 
 Arguments LEThrow {E A} _.
 Arguments LEEmpty {E A}.
 Arguments LECons {E A} _ _.
 
-Record le_monad (E A : Type) : Type := LEMonad { run_le_monad : le_step E A }.
-Definition t : Type -> Type -> Type := le_monad.
-
-Arguments LEMonad {E A} _.
-Arguments run_le_monad {E A} _.
-
-Definition empty {E A} : le_monad E A :=
-  LEMonad LEEmpty.
+Definition empty {E A} : le_monad E A := LEEmpty.
 
 Definition pure {E A} (x : A) : le_monad E A :=
-  LEMonad (LECons x LEEmpty).
+  LECons x LEEmpty.
 
-Definition cons {E A} (x : A) (m : le_monad E A) : le_monad E A :=
-  LEMonad (LECons x (run_le_monad m)).
+Definition cons {E A} : A -> le_monad E A -> le_monad E A := LECons.
 
-Fixpoint le_step_combine {E A} (m1 m2 : le_step E A) : le_step E A :=
+Fixpoint combine {E A} (m1 m2 : le_monad E A) : le_monad E A :=
   match m1 with
   | LEThrow e => LEThrow e
   | LEEmpty => m2
-  | LECons x m1' => LECons x (le_step_combine m1' m2)
+  | LECons x m1' => LECons x (combine m1' m2)
   end.
-
-Definition combine {E A} (m1 m2 : le_monad E A) : le_monad E A :=
-  LEMonad (le_step_combine (run_le_monad m1) (run_le_monad m2)).
 
 Definition split {E A} (m : le_monad E A) : le_monad E (option (A * le_monad E A)) :=
-  LEMonad match run_le_monad m with
-    | LEThrow e => LEThrow e
-    | LEEmpty => LECons None LEEmpty
-    | LECons x m' => LECons (Some (x, LEMonad m')) LEEmpty
-    end.
+  match m with
+  | LEThrow e => LEThrow e
+  | LEEmpty => LECons None LEEmpty
+  | LECons x m' => LECons (Some (x, m')) LEEmpty
+  end.
 
-Fixpoint le_step_map {E A B} (f : A -> B) (m : le_step E A) : le_step E B :=
+Fixpoint map {E A B} (f : A -> B) (m : le_monad E A) : le_monad E B :=
   match m with
   | LEThrow e => LEThrow e
   | LEEmpty => LEEmpty
-  | LECons x m' => LECons (f x) (le_step_map f m')
+  | LECons x m' => LECons (f x) (map f m')
   end.
 
-Definition map {E A B} (f : A -> B) (m : le_monad E A) : le_monad E B :=
-  LEMonad (le_step_map f (run_le_monad m)).
-
-Fixpoint le_step_map_const {E A B} (x : B) (m : le_step E A) : le_step E B :=
+Fixpoint map_const {E A B} (x : B) (m : le_monad E A) : le_monad E B :=
   match m with
   | LEThrow e => LEThrow e
   | LEEmpty => LEEmpty
-  | LECons _ m' => LECons x (le_step_map_const x m')
+  | LECons _ m' => LECons x (map_const x m')
   end.
 
-Definition map_const {E A B} (x : B) (m : le_monad E A) : le_monad E B :=
-  LEMonad (le_step_map_const x (run_le_monad m)).
-
-Fixpoint le_step_apply {E A B} (m1 : le_step E (A -> B)) (m2 : le_step E A) : le_step E B :=
+Fixpoint apply {E A B} (m1 : le_monad E (A -> B)) (m2 : le_monad E A) : le_monad E B :=
   match m1 with
   | LEThrow e => LEThrow e
   | LEEmpty => LEEmpty
@@ -70,16 +55,13 @@ Fixpoint le_step_apply {E A B} (m1 : le_step E (A -> B)) (m2 : le_step E A) : le
       let fix go n :=
         match n with
         | LEThrow e => LEThrow e
-        | LEEmpty => le_step_apply m1' m2
+        | LEEmpty => apply m1' m2
         | LECons x n' => LECons (f x) (go n')
         end
       in go m2
   end.
 
-Definition apply {E A B} (m1 : le_monad E (A -> B)) (m2 : le_monad E A) : le_monad E B :=
-  LEMonad (le_step_apply (run_le_monad m1) (run_le_monad m2)).
-
-Fixpoint le_step_seq_left {E A B} (m1 : le_step E A) (m2 : le_step E B) : le_step E A :=
+Fixpoint seq_left {E A B} (m1 : le_monad E A) (m2 : le_monad E B) : le_monad E A :=
   match m1 with
   | LEThrow e => LEThrow e
   | LEEmpty => LEEmpty
@@ -87,16 +69,13 @@ Fixpoint le_step_seq_left {E A B} (m1 : le_step E A) (m2 : le_step E B) : le_ste
       let fix go n :=
         match n with
         | LEThrow e => LEThrow e
-        | LEEmpty => le_step_seq_left m1' m2
+        | LEEmpty => seq_left m1' m2
         | LECons _ n' => LECons x (go n')
         end
       in go m2
   end.
 
-Definition seq_left {E A B} (m1 : le_monad E A) (m2 : le_monad E B) : le_monad E A :=
-  LEMonad (le_step_seq_left (run_le_monad m1) (run_le_monad m2)).
-
-Fixpoint le_step_seq_right {E A B} (m1 : le_step E A) (m2 : le_step E B) : le_step E B :=
+Fixpoint seq_right {E A B} (m1 : le_monad E A) (m2 : le_monad E B) : le_monad E B :=
   match m1 with
   | LEThrow e => LEThrow e
   | LEEmpty => LEEmpty
@@ -104,16 +83,13 @@ Fixpoint le_step_seq_right {E A B} (m1 : le_step E A) (m2 : le_step E B) : le_st
       let fix go n :=
         match n with
         | LEThrow e => LEThrow e
-        | LEEmpty => le_step_seq_right m1' m2
+        | LEEmpty => seq_right m1' m2
         | LECons x n' => LECons x (go n')
         end
       in go m2
   end.
 
-Definition seq_right {E A B} (m1 : le_monad E A) (m2 : le_monad E B) : le_monad E B :=
-  LEMonad (le_step_seq_right (run_le_monad m1) (run_le_monad m2)).
-
-Fixpoint le_step_bind {E A B} (m : le_step E A) (f : A -> le_step E B) : le_step E B :=
+Fixpoint bind {E A B} (m : le_monad E A) (f : A -> le_monad E B) : le_monad E B :=
   match m with
   | LEThrow e => LEThrow e
   | LEEmpty => LEEmpty
@@ -121,86 +97,76 @@ Fixpoint le_step_bind {E A B} (m : le_step E A) (f : A -> le_step E B) : le_step
       let fix go n :=
         match n with
         | LEThrow e => LEThrow e
-        | LEEmpty => le_step_bind m' f
+        | LEEmpty => bind m' f
         | LECons y n' => LECons y (go n')
         end
       in go (f x)
   end.
 
-Definition bind {E A B} (m : le_monad E A) (f : A -> le_monad E B) : le_monad E B :=
-  LEMonad (le_step_bind (run_le_monad m) (fun x => run_le_monad (f x))).
-
-Definition join {E A} (m : le_monad E (le_monad E A)) : le_monad E A :=
-  LEMonad (le_step_bind (run_le_monad m) run_le_monad).
-
-Fixpoint le_step_of_list {E A} (xs : list A) : le_step E A :=
-  match xs with
-  | [] => LEEmpty
-  | x :: xs' => LECons x (le_step_of_list xs')
+Fixpoint join {E A} (m : le_monad E (le_monad E A)) : le_monad E A :=
+  match m with
+  | LEThrow e => LEThrow e
+  | LEEmpty => LEEmpty
+  | LECons m m' =>
+      let fix go n :=
+        match n with
+        | LEThrow e => LEThrow e
+        | LEEmpty => join m'
+        | LECons x n' => LECons x (go n')
+        end
+      in go m
   end.
 
-Definition of_list {E A} (xs : list A) : le_monad E A :=
-  LEMonad (le_step_of_list xs).
+Fixpoint of_list {E A} (xs : list A) : le_monad E A :=
+  match xs with
+  | [] => LEEmpty
+  | x :: xs' => LECons x (of_list xs')
+  end.
 
-Fixpoint le_step_take {E A} (n : nat) (m : le_step E A) : le_step E A :=
+Fixpoint take {E A} (n : nat) (m : le_monad E A) : le_monad E A :=
   match n with
   | O => LEEmpty
   | S n' =>
       match m with
       | LEThrow e => LEThrow e
       | LEEmpty => LEEmpty
-      | LECons x m' => LECons x (le_step_take n' m')
+      | LECons x m' => LECons x (take n' m')
       end
   end.
 
-Definition take {E A} (n : nat) (m : le_monad E A) : le_monad E A :=
-  LEMonad (le_step_take n (run_le_monad m)).
-
-Fixpoint le_step_drop {E A} (n : nat) (m : le_step E A) : le_step E A :=
+Fixpoint drop {E A} (n : nat) (m : le_monad E A) : le_monad E A :=
   match n with
   | O => m
   | S n' =>
       match m with
       | LEThrow e => LEThrow e
       | LEEmpty => LEEmpty
-      | LECons _ m' => le_step_drop n' m'
+      | LECons _ m' => drop n' m'
       end
   end.
 
-Definition drop {E A} (n : nat) (m : le_monad E A) : le_monad E A :=
-  LEMonad (le_step_drop n (run_le_monad m)).
-
-Fixpoint le_step_filter {E A} (f : A -> bool) (m : le_step E A) : le_step E A :=
+Fixpoint filter {E A} (f : A -> bool) (m : le_monad E A) : le_monad E A :=
   match m with
   | LEThrow e => LEThrow e
   | LEEmpty => LEEmpty
-  | LECons x m' => if f x then LECons x (le_step_filter f m') else le_step_filter f m'
+  | LECons x m' => if f x then LECons x (filter f m') else filter f m'
   end.
 
-Definition filter {E A} (f : A -> bool) (m : le_monad E A) : le_monad E A :=
-  LEMonad (le_step_filter f (run_le_monad m)).
-
-Fixpoint le_step_take_while {E A} (f : A -> bool) (m : le_step E A) : le_step E A :=
+Fixpoint take_while {E A} (f : A -> bool) (m : le_monad E A) : le_monad E A :=
   match m with
   | LEThrow e => LEThrow e
   | LEEmpty => LEEmpty
-  | LECons x m' => if f x then LECons x (le_step_take_while f m') else LEEmpty
+  | LECons x m' => if f x then LECons x (take_while f m') else LEEmpty
   end.
 
-Definition take_while {E A} (f : A -> bool) (m : le_monad E A) : le_monad E A :=
-  LEMonad (le_step_take_while f (run_le_monad m)).
-
-Fixpoint le_step_drop_while {E A} (f : A -> bool) (m : le_step E A) : le_step E A :=
+Fixpoint drop_while {E A} (f : A -> bool) (m : le_monad E A) : le_monad E A :=
   match m with
   | LEThrow e => LEThrow e
   | LEEmpty => LEEmpty
-  | LECons x m' => if f x then le_step_drop_while f m' else LECons x m'
+  | LECons x m' => if f x then drop_while f m' else LECons x m'
   end.
 
-Definition drop_while {E A} (f : A -> bool) (m : le_monad E A) : le_monad E A :=
-  LEMonad (le_step_drop_while f (run_le_monad m)).
-
-Fixpoint le_step_zip {E A B} (m1 : le_step E A) (m2 : le_step E B) : le_step E (A * B) :=
+Fixpoint zip {E A B} (m1 : le_monad E A) (m2 : le_monad E B) : le_monad E (A * B) :=
   match m1 with
   | LEThrow e => LEThrow e
   | LEEmpty => LEEmpty
@@ -208,50 +174,40 @@ Fixpoint le_step_zip {E A B} (m1 : le_step E A) (m2 : le_step E B) : le_step E (
       match m2 with
       | LEThrow e => LEThrow e
       | LEEmpty => LEEmpty
-      | LECons y m2' => LECons (x, y) (le_step_zip m1' m2')
+      | LECons y m2' => LECons (x, y) (zip m1' m2')
       end
   end.
 
-Definition zip {E A B} (m1 : le_monad E A) (m2 : le_monad E B) : le_monad E (A * B) :=
-  LEMonad (le_step_zip (run_le_monad m1) (run_le_monad m2)).
-
-Definition throw {E A} (e : E) : le_monad E A :=
-  LEMonad (LEThrow e).
+Definition throw {E A} : E -> le_monad E A := LEThrow.
 
 Definition except {E A} (m : E + A) : le_monad E A :=
-  LEMonad match m with
-    | inl e => LEThrow e
-    | inr x => LECons x LEEmpty
-    end.
+  match m with
+  | inl e => LEThrow e
+  | inr x => LECons x LEEmpty
+  end.
 
-Fixpoint le_step_catch {E A} (m : le_step E A) (f : E -> le_step E A) : le_step E A :=
+Fixpoint catch {E A} (m : le_monad E A) (f : E -> le_monad E A) : le_monad E A :=
   match m with
   | LEThrow e => f e
   | LEEmpty => LEEmpty
-  | LECons x m' => LECons x (le_step_catch m' f)
+  | LECons x m' => LECons x (catch m' f)
   end.
 
-Definition catch {E A} (m : le_monad E A) (f : E -> le_monad E A) : le_monad E A :=
-  LEMonad (le_step_catch (run_le_monad m) (fun e => run_le_monad (f e))).
-
 Definition catch' {E A} (m : le_monad E A) (f : E -> le_monad E A) : le_monad E A :=
-  LEMonad match run_le_monad m with
-    | LEThrow e => run_le_monad (f e)
-    | LEEmpty => LEEmpty
-    | LECons x m' => LECons x m'
-    end.
+  match m with
+  | LEThrow e => f e
+  | LEEmpty => LEEmpty
+  | LECons x m' => LECons x m'
+  end.
 
-Fixpoint le_step_try {E A} (m : le_step E A) : le_step E (E + A) :=
+Fixpoint try {E A} (m : le_monad E A) : le_monad E (E + A) :=
   match m with
   | LEThrow e => LECons (inl e) LEEmpty
   | LEEmpty => LEEmpty
-  | LECons x m' => LECons (inr x) (le_step_try m')
+  | LECons x m' => LECons (inr x) (try m')
   end.
 
-Definition try {E A} (m : le_monad E A) : le_monad E (E + A) :=
-  LEMonad (le_step_try (run_le_monad m)).
-
-Fixpoint le_step_map_except {E E' A B} (f : E + A -> E' + B) (m : le_step E A) : le_step E' B :=
+Fixpoint map_except {E E' A B} (f : E + A -> E' + B) (m : le_monad E A) : le_monad E' B :=
   match m with
   | LEThrow e =>
       match f (inl e) with
@@ -262,22 +218,16 @@ Fixpoint le_step_map_except {E E' A B} (f : E + A -> E' + B) (m : le_step E A) :
   | LECons x m' =>
       match f (inr x) with
       | inl e => LEThrow e
-      | inr y => LECons y (le_step_map_except f m')
+      | inr y => LECons y (map_except f m')
       end
   end.
 
-Definition map_except {E E' A B} (f : E + A -> E' + B) (m : le_monad E A) : le_monad E' B :=
-  LEMonad (le_step_map_except f (run_le_monad m)).
-
-Fixpoint le_step_with_except {E E' A} (f : E -> E') (m : le_step E A) : le_step E' A :=
+Fixpoint with_except {E E' A} (f : E -> E') (m : le_monad E A) : le_monad E' A :=
   match m with
   | LEThrow e => LEThrow (f e)
   | LEEmpty => LEEmpty
-  | LECons x m' => LECons x (le_step_with_except f m')
+  | LECons x m' => LECons x (with_except f m')
   end.
-
-Definition with_except {E E' A} (f : E -> E') (m : le_monad E A) : le_monad E' A :=
-  LEMonad (le_step_with_except f (run_le_monad m)).
 
 Module LEMonadNotations.
   Declare Scope le_monad_scope.
