@@ -60,20 +60,28 @@ Fixpoint map_const {S A B} (x : B) (m : ls_monad S A) : ls_monad S B :=
        | LSCons _ m' s => LSCons x (map_const x m') s
        end).
 
+Fixpoint map_combine {S A B} (f : A -> B) (m1 : ls_monad S A) (m2 : ls_monad S B) : ls_monad S B :=
+  LSMonad
+    (fun s =>
+       match next_ls_step m1 s with
+       | LSEmpty s => next_ls_step m2 s
+       | LSCons x m1' s => LSCons (f x) (map_combine f m1' m2) s
+       end).
+
+Fixpoint map_const_combine {S A B} (x : B) (m1 : ls_monad S A) (m2 : ls_monad S B) : ls_monad S B :=
+  LSMonad
+    (fun s =>
+       match next_ls_step m1 s with
+       | LSEmpty s => next_ls_step m2 s
+       | LSCons _ m1' s => LSCons x (map_const_combine x m1' m2) s
+       end).
+
 Fixpoint apply {S A B} (m1 : ls_monad S (A -> B)) (m2 : ls_monad S A) : ls_monad S B :=
   LSMonad
     (fun s =>
        match next_ls_step m1 s with
        | LSEmpty s => LSEmpty s
-       | LSCons f m1' s =>
-           let fix go n :=
-             LSMonad
-               (fun s =>
-                  match next_ls_step n s with
-                  | LSEmpty s => next_ls_step (apply m1' m2) s
-                  | LSCons x n' s => LSCons (f x) (go n') s
-                  end)
-           in next_ls_step (go m2) s
+       | LSCons f m1' s => next_ls_step (map_combine f m2 (apply m1' m2)) s
        end).
 
 Fixpoint seq_left {S A B} (m1 : ls_monad S A) (m2 : ls_monad S B) : ls_monad S A :=
@@ -81,15 +89,7 @@ Fixpoint seq_left {S A B} (m1 : ls_monad S A) (m2 : ls_monad S B) : ls_monad S A
     (fun s =>
        match next_ls_step m1 s with
        | LSEmpty s => LSEmpty s
-       | LSCons x m1' s =>
-           let fix go n :=
-             LSMonad
-               (fun s =>
-                  match next_ls_step n s with
-                  | LSEmpty s => next_ls_step (seq_left m1' m2) s
-                  | LSCons _ n' s => LSCons x (go n') s
-                  end)
-           in next_ls_step (go m2) s
+       | LSCons x m1' s => next_ls_step (map_const_combine x m2 (seq_left m1' m2)) s
        end).
 
 Fixpoint seq_right {S A B} (m1 : ls_monad S A) (m2 : ls_monad S B) : ls_monad S B :=
@@ -97,15 +97,7 @@ Fixpoint seq_right {S A B} (m1 : ls_monad S A) (m2 : ls_monad S B) : ls_monad S 
     (fun s =>
        match next_ls_step m1 s with
        | LSEmpty s => LSEmpty s
-       | LSCons _ m1' s =>
-           let fix go n :=
-             LSMonad
-               (fun s =>
-                  match next_ls_step n s with
-                  | LSEmpty s => next_ls_step (seq_right m1' m2) s
-                  | LSCons x n' s => LSCons x (go n') s
-                  end)
-           in next_ls_step (go m2) s
+       | LSCons _ m1' s => next_ls_step (combine m2 (seq_right m1' m2)) s
        end).
 
 Fixpoint bind {S A B} (m : ls_monad S A) (f : A -> ls_monad S B) : ls_monad S B :=
@@ -113,15 +105,7 @@ Fixpoint bind {S A B} (m : ls_monad S A) (f : A -> ls_monad S B) : ls_monad S B 
     (fun s =>
        match next_ls_step m s with
        | LSEmpty s => LSEmpty s
-       | LSCons x m' s =>
-           let fix go n :=
-             LSMonad
-               (fun s =>
-                  match next_ls_step n s with
-                  | LSEmpty s => next_ls_step (bind m' f) s
-                  | LSCons y n' s => LSCons y (go n') s
-                  end)
-           in next_ls_step (go (f x)) s
+       | LSCons x m' s => next_ls_step (combine (f x) (bind m' f)) s
        end).
 
 Fixpoint join {S A} (m : ls_monad S (ls_monad S A)) : ls_monad S A :=
@@ -129,15 +113,7 @@ Fixpoint join {S A} (m : ls_monad S (ls_monad S A)) : ls_monad S A :=
     (fun s =>
        match next_ls_step m s with
        | LSEmpty s => LSEmpty s
-       | LSCons m m' s =>
-           let fix go n :=
-             LSMonad
-               (fun s =>
-                  match next_ls_step n s with
-                  | LSEmpty s => next_ls_step (join m') s
-                  | LSCons x n' s => LSCons x (go n') s
-                  end)
-           in next_ls_step (go m) s
+       | LSCons m m' s => next_ls_step (combine m (join m')) s
        end).
 
 Fixpoint of_list {S A} (xs : list A) : ls_monad S A :=

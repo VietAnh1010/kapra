@@ -60,20 +60,28 @@ Fixpoint map_const {R A B} (x : B) (m : lr_monad R A) : lr_monad R B :=
        | LRCons _ m' => LRCons x (map_const x m')
        end).
 
+Fixpoint map_combine {R A B} (f : A -> B) (m1 : lr_monad R A) (m2 : lr_monad R B) : lr_monad R B :=
+  LRMonad
+    (fun r =>
+       match next_lr_step m1 r with
+       | LREmpty => next_lr_step m2 r
+       | LRCons x m1' => LRCons (f x) (map_combine f m1' m2)
+       end).
+
+Fixpoint map_const_combine {R A B} (x : B) (m1 : lr_monad R A) (m2 : lr_monad R B) : lr_monad R B :=
+  LRMonad
+    (fun r =>
+       match next_lr_step m1 r with
+       | LREmpty => next_lr_step m2 r
+       | LRCons _ m1' => LRCons x (map_const_combine x m1' m2)
+       end).
+
 Fixpoint apply {R A B} (m1 : lr_monad R (A -> B)) (m2 : lr_monad R A) : lr_monad R B :=
   LRMonad
     (fun r =>
        match next_lr_step m1 r with
        | LREmpty => LREmpty
-       | LRCons f m1' =>
-           let fix go n :=
-             LRMonad
-               (fun r =>
-                  match next_lr_step n r with
-                  | LREmpty => next_lr_step (apply m1' m2) r
-                  | LRCons x n' => LRCons (f x) (go n')
-                  end)
-           in next_lr_step (go m2) r
+       | LRCons f m1' => next_lr_step (map_combine f m2 (apply m1' m2)) r
        end).
 
 Fixpoint seq_left {R A B} (m1 : lr_monad R A) (m2 : lr_monad R B) : lr_monad R A :=
@@ -81,15 +89,7 @@ Fixpoint seq_left {R A B} (m1 : lr_monad R A) (m2 : lr_monad R B) : lr_monad R A
     (fun r =>
        match next_lr_step m1 r with
        | LREmpty => LREmpty
-       | LRCons x m1' =>
-           let fix go n :=
-             LRMonad
-               (fun r =>
-                  match next_lr_step n r with
-                  | LREmpty => next_lr_step (seq_left m1' m2) r
-                  | LRCons _ n' => LRCons x (go n')
-                  end)
-           in next_lr_step (go m2) r
+       | LRCons x m1' => next_lr_step (map_const_combine x m2 (seq_left m1' m2)) r
        end).
 
 Fixpoint seq_right {R A B} (m1 : lr_monad R A) (m2 : lr_monad R B) : lr_monad R B :=
@@ -97,15 +97,7 @@ Fixpoint seq_right {R A B} (m1 : lr_monad R A) (m2 : lr_monad R B) : lr_monad R 
     (fun r =>
        match next_lr_step m1 r with
        | LREmpty => LREmpty
-       | LRCons _ m1' =>
-           let fix go n :=
-             LRMonad
-               (fun r =>
-                  match next_lr_step n r with
-                  | LREmpty => next_lr_step (seq_right m1' m2) r
-                  | LRCons x n' => LRCons x (go n')
-                  end)
-           in next_lr_step (go m2) r
+       | LRCons _ m1' => next_lr_step (combine m2 (seq_right m1' m2)) r
        end).
 
 Fixpoint bind {R A B} (m : lr_monad R A) (f : A -> lr_monad R B) : lr_monad R B :=
@@ -113,15 +105,7 @@ Fixpoint bind {R A B} (m : lr_monad R A) (f : A -> lr_monad R B) : lr_monad R B 
     (fun r =>
        match next_lr_step m r with
        | LREmpty => LREmpty
-       | LRCons x m' =>
-           let fix go n :=
-             LRMonad
-               (fun r =>
-                  match next_lr_step n r with
-                  | LREmpty => next_lr_step (bind m' f) r
-                  | LRCons y n' => LRCons y (go n')
-                  end)
-           in next_lr_step (go (f x)) r
+       | LRCons x m' => next_lr_step (combine (f x) (bind m' f)) r
        end).
 
 Fixpoint join {R A} (m : lr_monad R (lr_monad R A)) : lr_monad R A :=
@@ -129,15 +113,7 @@ Fixpoint join {R A} (m : lr_monad R (lr_monad R A)) : lr_monad R A :=
     (fun r =>
        match next_lr_step m r with
        | LREmpty => LREmpty
-       | LRCons m m' =>
-           let fix go n :=
-             LRMonad
-               (fun r =>
-                  match next_lr_step n r with
-                  | LREmpty => next_lr_step (join m') r
-                  | LRCons x n' => LRCons x (go n')
-                  end)
-           in next_lr_step (go m) r
+       | LRCons m m' => next_lr_step (combine m (join m')) r
        end).
 
 Fixpoint of_list {R A} (xs : list A) : lr_monad R A :=
