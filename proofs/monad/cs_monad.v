@@ -4,7 +4,7 @@ From kapra.monad Require Import cs_monad.
 Lemma reset_idemp {R R' S} (m : cs_monad R S R) :
   @reset R R' S (reset m) = reset m.
 Proof.
-  cbv. f_equal.
+  cbv. apply (f_equal CSMonad).
   apply functional_extensionality. intros k.
   apply functional_extensionality. intros s.
   destruct m as [m].
@@ -15,7 +15,7 @@ Qed.
 Lemma reset_bind_reset {R R' S A} (m : cs_monad R S A) (f : A -> cs_monad R S R) :
   @reset R R' S (bind m (fun x => reset (f x))) = reset (bind m f).
 Proof.
-  cbv. f_equal.
+  cbv. apply (f_equal CSMonad).
   apply functional_extensionality. intros k.
   apply functional_extensionality. intros s.
   destruct m as [m].
@@ -30,7 +30,7 @@ Qed.
 Lemma shift_reset {R R' S A} (f : (A -> cs_monad R' S R) -> cs_monad R S R) :
   shift (fun k => reset (f k)) = shift f.
 Proof.
-  cbv. f_equal.
+  cbv. apply (f_equal CSMonad).
   apply functional_extensionality. intros k.
   apply functional_extensionality. intros s.
   destruct (f (fun x => CSMonad (fun k' s => let (y, s) := k x s in k' y s))) as [m].

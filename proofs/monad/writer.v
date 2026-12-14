@@ -3,7 +3,8 @@ From kapra.monad Require Import signatures signatures_laws writer.
 Lemma map_id {W A} (m : writer W A) :
   map (fun x => x) m = m.
 Proof.
-  cbv. destruct m as [m]. f_equal.
+  cbv. destruct m as [m].
+  apply (f_equal Writer).
   destruct m as [x w].
   reflexivity.
 Qed.
@@ -11,7 +12,7 @@ Qed.
 Lemma map_comp {W A B C} (f : B -> C) (g : A -> B) (m : writer W A) :
   map (fun x => f (g x)) m = map f (map g m).
 Proof.
-  cbv. f_equal.
+  cbv. apply (f_equal Writer).
   destruct m as [m].
   destruct m as [x w].
   reflexivity.
@@ -28,7 +29,8 @@ Module MakeLaws (W : Monoid) (WLaws : MonoidLaws W) (MSig : MakeSig W).
   Lemma bind_pure_l {A B} (x : A) (f : A -> writer W.t B) :
     bind (pure x) f = f x.
   Proof.
-    cbv. destruct (f x) as [m]. f_equal.
+    cbv. destruct (f x) as [m].
+    apply (f_equal Writer).
     destruct m as [y w].
     rewrite -> combine_empty_l.
     reflexivity.
@@ -37,7 +39,8 @@ Module MakeLaws (W : Monoid) (WLaws : MonoidLaws W) (MSig : MakeSig W).
   Lemma bind_pure_r {A} (m : writer W.t A) :
     bind m pure = m.
   Proof.
-    cbv. destruct m as [m]. f_equal.
+    cbv. destruct m as [m].
+    apply (f_equal Writer).
     destruct m as [x w].
     rewrite -> combine_empty_r.
     reflexivity.
@@ -46,7 +49,7 @@ Module MakeLaws (W : Monoid) (WLaws : MonoidLaws W) (MSig : MakeSig W).
   Lemma bind_assoc {A B C} (m : writer W.t A) (f : A -> writer W.t B) (g : B -> writer W.t C) :
     bind (bind m f) g = bind m (fun x => bind (f x) g).
   Proof.
-    cbv. f_equal.
+    cbv. apply (f_equal Writer).
     destruct m as [m].
     destruct m as [x w].
     destruct (f x) as [m].

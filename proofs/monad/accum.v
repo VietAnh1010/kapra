@@ -4,7 +4,8 @@ From kapra.monad Require Import signatures signatures_laws accum.
 Lemma map_id {W A} (m : accum W A) :
   map (fun x => x) m = m.
 Proof.
-  cbv. destruct m as [m]. f_equal.
+  cbv. destruct m as [m].
+  apply (f_equal Accum).
   apply functional_extensionality. intros w.
   destruct (m w) as [x w'].
   reflexivity.
@@ -13,7 +14,7 @@ Qed.
 Lemma map_comp {W A B C} (f : B -> C) (g : A -> B) (m : accum W A) :
   map (fun x => f (g x)) m = map f (map g m).
 Proof.
-  cbv. f_equal.
+  cbv. apply (f_equal Accum).
   apply functional_extensionality. intros w.
   destruct m as [m].
   destruct (m w) as [x w'].
@@ -31,7 +32,8 @@ Module MakeLaws (W : Monoid) (WLaws : MonoidLaws W) (MSig : MakeSig W).
   Lemma bind_pure_l {A B} (x : A) (f : A -> accum W.t B) :
     bind (pure x) f = f x.
   Proof.
-    cbv. destruct (f x) as [m]. f_equal.
+    cbv. destruct (f x) as [m].
+    apply (f_equal Accum).
     apply functional_extensionality. intros w.
     rewrite -> combine_empty_r.
     destruct (m w) as [y w'].
@@ -42,7 +44,8 @@ Module MakeLaws (W : Monoid) (WLaws : MonoidLaws W) (MSig : MakeSig W).
   Lemma bind_pure_r {A} (m : accum W.t A) :
     bind m pure = m.
   Proof.
-    cbv. destruct m as [m]. f_equal.
+    cbv. destruct m as [m].
+    apply (f_equal Accum).
     apply functional_extensionality. intros w.
     destruct (m w) as [x w'].
     rewrite -> combine_empty_r.
@@ -52,7 +55,7 @@ Module MakeLaws (W : Monoid) (WLaws : MonoidLaws W) (MSig : MakeSig W).
   Lemma bind_assoc {A B C} (m : accum W.t A) (f : A -> accum W.t B) (g : B -> accum W.t C) :
     bind (bind m f) g = bind m (fun x => bind (f x) g).
   Proof.
-    cbv. f_equal.
+    cbv. apply (f_equal Accum).
     apply functional_extensionality. intros w.
     destruct m as [m].
     destruct (m w) as [x w'].

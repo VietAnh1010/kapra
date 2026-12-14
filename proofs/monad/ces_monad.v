@@ -16,7 +16,7 @@ Proof. cbv. reflexivity. Qed.
 Lemma reset_idemp {R R' E S} (m : ces_monad R E S R) :
   @reset R R' E S (reset m) = reset m.
 Proof.
-  cbv. f_equal.
+  cbv. apply (f_equal CESMonad).
   apply functional_extensionality. intros k.
   apply functional_extensionality. intros s.
   destruct m as [m].
@@ -28,7 +28,7 @@ Qed.
 Lemma reset_bind_reset {R R' E S A} (m : ces_monad R E S A) (f : A -> ces_monad R E S R) :
   @reset R R' E S (bind m (fun x => reset (f x))) = reset (bind m f).
 Proof.
-  cbv. f_equal.
+  cbv. apply (f_equal CESMonad).
   apply functional_extensionality. intros k.
   apply functional_extensionality. intros s.
   destruct m as [m].

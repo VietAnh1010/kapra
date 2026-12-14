@@ -4,7 +4,8 @@ From kapra.monad Require Import state.
 Lemma map_id {S A} (m : state S A) :
   map (fun x => x) m = m.
 Proof.
-  cbv. destruct m as [m]. f_equal.
+  cbv. destruct m as [m].
+  apply (f_equal State).
   apply functional_extensionality. intros s.
   destruct (m s) as [x s'].
   reflexivity.
@@ -13,7 +14,7 @@ Qed.
 Lemma map_comp {S A B C} (f : B -> C) (g : A -> B) (m : state S A) :
   map (fun x => f (g x)) m = map f (map g m).
 Proof.
-  cbv. f_equal.
+  cbv. apply (f_equal State).
   apply functional_extensionality. intros s.
   destruct m as [m].
   destruct (m s) as [x s'].
@@ -27,7 +28,8 @@ Proof. cbv. destruct (f x) as [m]. reflexivity. Qed.
 Lemma bind_pure_r {S A} (m : state S A) :
   bind m pure = m.
 Proof.
-  cbv. destruct m as [m]. f_equal.
+  cbv. destruct m as [m].
+  apply (f_equal State).
   apply functional_extensionality. intros s.
   destruct (m s) as [x s'].
   reflexivity.
@@ -36,7 +38,7 @@ Qed.
 Lemma bind_assoc {S A B C} (m : state S A) (f : A -> state S B) (g : B -> state S C) :
   bind (bind m f) g = bind m (fun x => bind (f x) g).
 Proof.
-  cbv. f_equal.
+  cbv. apply (f_equal State).
   apply functional_extensionality. intros s.
   destruct m as [m].
   destruct (m s) as [x s'].

@@ -4,7 +4,8 @@ From kapra.monad Require Import es_monad.
 Lemma map_id {E S A} (m : es_monad E S A) :
   map (fun x => x) m = m.
 Proof.
-  cbv. destruct m as [m]. f_equal.
+  cbv. destruct m as [m].
+  apply (f_equal ESMonad).
   apply functional_extensionality. intros s.
   destruct (m s) as [e s' | x s'].
   - reflexivity.
@@ -14,7 +15,7 @@ Qed.
 Lemma map_comp {E S A B C} (f : B -> C) (g : A -> B) (m : es_monad E S A) :
   map (fun x => f (g x)) m = map f (map g m).
 Proof.
-  cbv. f_equal.
+  cbv. apply (f_equal ESMonad).
   apply functional_extensionality. intros s.
   destruct m as [m].
   destruct (m s) as [e s' | x s'].
@@ -29,7 +30,8 @@ Proof. cbv. destruct (f x) as [m]. reflexivity. Qed.
 Lemma bind_pure_r {E S A} (m : es_monad E S A) :
   bind m pure = m.
 Proof.
-  cbv. destruct m as [m]. f_equal.
+  cbv. destruct m as [m].
+  apply (f_equal ESMonad).
   apply functional_extensionality. intros s.
   destruct (m s) as [e s' | x s'].
   - reflexivity.
@@ -39,7 +41,7 @@ Qed.
 Lemma bind_assoc {E S A B C} (m : es_monad E S A) (f : A -> es_monad E S B) (g : B -> es_monad E S C) :
   bind (bind m f) g = bind m (fun x => bind (f x) g).
 Proof.
-  cbv. f_equal.
+  cbv. apply (f_equal ESMonad).
   apply functional_extensionality. intros s.
   destruct m as [m].
   destruct (m s) as [e s' | x s'].

@@ -4,7 +4,7 @@ From kapra.monad Require Import ce_monad.
 Lemma reset_idemp {R R' E} (m : ce_monad R E R) :
   @reset R R' E (reset m) = reset m.
 Proof.
-  cbv. f_equal.
+  cbv. apply (f_equal CEMonad).
   destruct m as [m].
   destruct (m inr) as [e | x].
   - reflexivity.
@@ -14,7 +14,7 @@ Qed.
 Lemma reset_bind_reset {R R' E A} (m : ce_monad R E A) (f : A -> ce_monad R E R) :
   @reset R R' E (bind m (fun x => reset (f x))) = reset (bind m f).
 Proof.
-  cbv. f_equal.
+  cbv. apply (f_equal CEMonad).
   apply functional_extensionality. intros k.
   destruct m as [m].
   apply (f_equal (fun k' =>
