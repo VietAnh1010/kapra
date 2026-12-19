@@ -71,7 +71,7 @@ Module Make (W : Monoid).
   End Notations.
 End Make.
 
-Definition local {R W S A} (f : R -> R) (m : rws_monad R W S A) : rws_monad R W S A :=
+Definition local {R' R W S A} (f : R' -> R) (m : rws_monad R W S A) : rws_monad R' W S A :=
   RWSMonad (fun r => run_rws_monad m (f r)).
 
 Definition tell {R W S} (w : W) : rws_monad R W S unit :=
@@ -91,21 +91,3 @@ Definition listens {R W S A B} (f : W -> B) (m : rws_monad R W S A) : rws_monad 
 
 Definition writer {R W S A} (m : A * W) : rws_monad R W S A :=
   RWSMonad (fun _ s => let (x, w) := m in Triple x w s).
-
-Definition with_reader {R' R W S A} (f : R' -> R) (m : rws_monad R W S A) : rws_monad R' W S A :=
-  RWSMonad (fun r => run_rws_monad m (f r)).
-
-Definition map_state {R W S A B} (f : A * S -> B * S) (m : rws_monad R W S A) : rws_monad R W S B :=
-  RWSMonad (fun r s => let (x, w, s) := run_rws_monad m r s in let (y, s) := f (x, s) in Triple y w s).
-
-Definition with_state {R W S A} (f : S -> S) (m : rws_monad R W S A) : rws_monad R W S A :=
-  RWSMonad (fun r s => run_rws_monad m r (f s)).
-
-Definition map_writer {R W W' S A B} (f : A * W -> B * W') (m : rws_monad R W S A) : rws_monad R W' S B :=
-  RWSMonad (fun r s => let (x, w, s) := run_rws_monad m r s in let (y, w) := f (x, w) in Triple y w s).
-
-Definition map_rws_monad {R W W' S A B} (f : triple A W S -> triple B W' S) (m : rws_monad R W S A) : rws_monad R W' S B :=
-  RWSMonad (fun r s => f (run_rws_monad m r s)).
-
-Definition with_rws_monad {R' R W S A} (f : R' -> S -> R * S) (m : rws_monad R W S A) : rws_monad R' W S A :=
-  RWSMonad (fun r s => let (r, s) := f r s in run_rws_monad m r s).

@@ -214,7 +214,7 @@ Definition ask {R} : lr_monad R R :=
 Definition reader {R A} (f : R -> A) : lr_monad R A :=
   LRMonad (fun r => LRCons (f r) empty).
 
-Fixpoint local {R A} (f : R -> R) (m : lr_monad R A) : lr_monad R A :=
+Fixpoint local {R' R A} (f : R' -> R) (m : lr_monad R A) : lr_monad R' A :=
   LRMonad
     (fun r =>
        match next_lr_step m (f r) with
@@ -224,14 +224,6 @@ Fixpoint local {R A} (f : R -> R) (m : lr_monad R A) : lr_monad R A :=
 
 Definition local' {R A} (f : R -> R) (m : lr_monad R A) : lr_monad R A :=
   LRMonad (fun r => next_lr_step m (f r)).
-
-Fixpoint with_reader {R' R A} (f : R' -> R) (m : lr_monad R A) : lr_monad R' A :=
-  LRMonad
-    (fun r =>
-       match next_lr_step m (f r) with
-       | LREmpty => LREmpty
-       | LRCons x m' => LRCons x (with_reader f m')
-       end).
 
 Module LRMonadNotations.
   Declare Scope lr_monad_scope.

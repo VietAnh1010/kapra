@@ -28,10 +28,7 @@ Definition join {R A} (m : reader R (reader R A)) : reader R A :=
 Definition ask {R} : reader R R :=
   Reader (fun r => r).
 
-Definition local {R A} (f : R -> R) (m : reader R A) : reader R A :=
-  Reader (fun r => run_reader m (f r)).
-
-Definition with_reader {R' R A} (f : R' -> R) (m : reader R A) : reader R' A :=
+Definition local {R' R A} (f : R' -> R) (m : reader R A) : reader R' A :=
   Reader (fun r => run_reader m (f r)).
 
 Module ReaderNotations.
