@@ -70,6 +70,3 @@ Definition censor {W W' R A} (f : W -> W') (m : wc_monad W R A) : wc_monad W' R 
 
 Definition listens {W R A B} (f : W -> B) (m : wc_monad W R A) : wc_monad W R (A * B) :=
   WCMonad (fun k => run_wc_monad m (fun x w => k (x, f w) w)).
-
-Definition map_writer {W W' R A B} (f : A * W -> B * W') (m : wc_monad W R A) : wc_monad W' R B :=
-  WCMonad (fun k => run_wc_monad m (fun x w => let (y, w) := f (x, w) in k y w)).

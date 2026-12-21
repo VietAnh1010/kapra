@@ -61,6 +61,3 @@ Definition censor {W W' A} (f : W -> W') (m : writer W A) : writer W' A :=
 
 Definition listens {W A B} (f : W -> B) (m : writer W A) : writer W (A * B) :=
   Writer (let (x, w) := run_writer m in ((x, f w), w)).
-
-Definition map_writer {W W' A B} (f : A * W -> B * W') (m : writer W A) : writer W' B :=
-  Writer (f (run_writer m)).
