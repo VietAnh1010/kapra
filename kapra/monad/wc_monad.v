@@ -65,10 +65,7 @@ Definition writer {W R A} (m : A * W) : wc_monad W R A :=
 Definition listen {W R A} (m : wc_monad W R A) : wc_monad W R (A * W) :=
   WCMonad (fun k => run_wc_monad m (fun x w => k (x, w) w)).
 
-Definition pass {W R A} (m : wc_monad W R (A * (W -> W))) : wc_monad W R A :=
-  WCMonad (fun k => run_wc_monad m (fun '(x, f) w => k x (f w))).
-
-Definition censor {W R A} (f : W -> W) (m : wc_monad W R A) : wc_monad W R A :=
+Definition censor {W W' R A} (f : W -> W') (m : wc_monad W R A) : wc_monad W' R A :=
   WCMonad (fun k => run_wc_monad m (fun x w => k x (f w))).
 
 Definition listens {W R A B} (f : W -> B) (m : wc_monad W R A) : wc_monad W R (A * B) :=

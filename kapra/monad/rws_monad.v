@@ -80,10 +80,7 @@ Definition tell {R W S} (w : W) : rws_monad R W S unit :=
 Definition listen {R W S A} (m : rws_monad R W S A) : rws_monad R W S (A * W) :=
   RWSMonad (fun r s => let (x, w, s) := run_rws_monad m r s in Triple (x, w) w s).
 
-Definition pass {R W S A} (m : rws_monad R W S (A * (W -> W))) : rws_monad R W S A :=
-  RWSMonad (fun r s => let '(Triple (x, f) w s) := run_rws_monad m r s in Triple x (f w) s).
-
-Definition censor {R W S A} (f : W -> W) (m : rws_monad R W S A) : rws_monad R W S A :=
+Definition censor {R W W' S A} (f : W -> W') (m : rws_monad R W S A) : rws_monad R W' S A :=
   RWSMonad (fun r s => let (x, w, s) := run_rws_monad m r s in Triple x (f w) s).
 
 Definition listens {R W S A B} (f : W -> B) (m : rws_monad R W S A) : rws_monad R W S (A * B) :=

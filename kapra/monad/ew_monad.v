@@ -148,15 +148,9 @@ Definition listen {E W A} (m : ew_monad E W A) : ew_monad E W (A * W) :=
     | EPPure x w => EPPure (x, w) w
     end.
 
-Definition pass {E W A} (m : ew_monad E W (A * (W -> W))) : ew_monad E W A :=
+Definition censor {E W W' A} (f : W -> W') (m : ew_monad E W A) : ew_monad E W' A :=
   EWMonad match run_ew_monad m with
-    | EPThrow e w => EPThrow e w
-    | EPPure (x, f) w => EPPure x (f w)
-    end.
-
-Definition censor {E W A} (f : W -> W) (m : ew_monad E W A) : ew_monad E W A :=
-  EWMonad match run_ew_monad m with
-    | EPThrow e w => EPThrow e w
+    | EPThrow e w => EPThrow e (f w)
     | EPPure x w => EPPure x (f w)
     end.
 
