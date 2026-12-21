@@ -58,6 +58,3 @@ End Make.
 
 Definition add {W} (w : W) : accum W unit :=
   Accum (fun _ => (tt, w)).
-
-Definition map_accum {W A B} (f : A * W -> B * W) (m : accum W A) : accum W B :=
-  Accum (fun w => f (run_accum m w)).

@@ -25,9 +25,6 @@ Definition bind {R A B} (m : select R A) (f : A -> select R B) : select R B :=
 Definition join {R A} (m : select R (select R A)) : select R A :=
   Select (fun k => run_select (run_select m (fun m => k (run_select m k))) k).
 
-Definition map_select {R A} (f : A -> A) (m : select R A) : select R A :=
-  Select (fun k => f (run_select m k)).
-
 Module SelectNotations.
   Declare Scope select_scope.
   Delimit Scope select_scope with select.
