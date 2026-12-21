@@ -51,9 +51,6 @@ Module Make (W : Monoid).
     CWMonad (fun k => let (x, w1) := m in let (y, w2) := k x in (y, W.combine w1 w2)).
 End Make.
 
-Definition map_cont {R W A} (f : R -> R) (m : cw_monad R W A) : cw_monad R W A :=
-  CWMonad (fun k => let (x, w) := run_cw_monad m k in (f x, w)).
-
 Module CWMonadNotations.
   Declare Scope cw_monad_scope.
   Delimit Scope cw_monad_scope with cw_monad.

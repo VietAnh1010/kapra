@@ -63,14 +63,6 @@ Definition except {R E A} (m : E + A) : ce_monad R E A :=
        | inr x => k x
        end).
 
-Definition map_cont {R E A} (f : R -> R) (m : ce_monad R E A) : ce_monad R E A :=
-  CEMonad
-    (fun k =>
-       match run_ce_monad m k with
-       | inl e => inl e
-       | inr x => inr (f x)
-       end).
-
 Module CEMonadNotations.
   Declare Scope ce_monad_scope.
   Delimit Scope ce_monad_scope with ce_monad.

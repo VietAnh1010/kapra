@@ -73,9 +73,3 @@ Definition listens {W R A B} (f : W -> B) (m : wc_monad W R A) : wc_monad W R (A
 
 Definition map_writer {W W' R A B} (f : A * W -> B * W') (m : wc_monad W R A) : wc_monad W' R B :=
   WCMonad (fun k => run_wc_monad m (fun x w => let (y, w) := f (x, w) in k y w)).
-
-Definition map_cont {W R A} (f : R -> R) (m : wc_monad W R A) : wc_monad W R A :=
-  WCMonad (fun k => f (run_wc_monad m k)).
-
-Definition with_cont {W R A B} (f : (B -> R) -> A -> R) (m : wc_monad W R A) : wc_monad W R B :=
-  WCMonad (fun k => run_wc_monad m (fun x w => f (fun y => k y w) x)).

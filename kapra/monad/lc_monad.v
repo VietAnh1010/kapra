@@ -51,12 +51,6 @@ Definition callcc {R A B} (f : (A -> lc_monad R B) -> lc_monad R A) : lc_monad R
 Definition callcc' {R A B} (f : (A -> lc_monad R B) -> lc_monad R A) : lc_monad R A :=
   LCMonad (fun r k => run_lc_monad (f (fun x => LCMonad (fun r _ => k x r))) r k).
 
-Definition map_cont {R A} (f : R -> R) (m : lc_monad R A) : lc_monad R A :=
-  LCMonad (fun r k => f (run_lc_monad m r (fun x r => k x (f r)))).
-
-Definition with_cont {R A B} (f : (B -> R) -> A -> R) (m : lc_monad R A) : lc_monad R B :=
-  LCMonad (fun r k => run_lc_monad m r (fun x r => f (fun y => k y r) x)).
-
 Module LCMonadNotations.
   Declare Scope lc_monad_scope.
   Delimit Scope lc_monad_scope with lc_monad.

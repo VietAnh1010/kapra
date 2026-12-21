@@ -37,12 +37,6 @@ Definition reset {R R'} (m : cont R R) : cont R' R :=
 Definition shift {R R' A} (f : (A -> cont R' R) -> cont R R) : cont R A :=
   Cont (fun k => run_cont (f (fun x => Cont (fun k' => k' (k x)))) (fun x => x)).
 
-Definition map_cont {R A} (f : R -> R) (m : cont R A) : cont R A :=
-  Cont (fun k => f (run_cont m k)).
-
-Definition with_cont {R A B} (f : (B -> R) -> A -> R) (m : cont R A) : cont R B :=
-  Cont (fun k => run_cont m (f k)).
-
 Module ContNotations.
   Declare Scope cont_scope.
   Delimit Scope cont_scope with cont.

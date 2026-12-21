@@ -54,12 +54,6 @@ Definition cont {E R A} (f : (A -> R) -> R) : ec_monad E R A :=
 Definition callcc {E R A B} (f : (A -> ec_monad E R B) -> ec_monad E R A) : ec_monad E R A :=
   ECMonad (fun h k => run_ec_monad (f (fun x => ECMonad (fun _ _ => k x))) h k).
 
-Definition map_cont {E R A} (f : R -> R) (m : ec_monad E R A) : ec_monad E R A :=
-  ECMonad (fun h k => f (run_ec_monad m h k)).
-
-Definition with_cont {E R A B} (f : (B -> R) -> A -> R) (m : ec_monad E R A) : ec_monad E R B :=
-  ECMonad (fun h k => run_ec_monad m h (f k)).
-
 Module ECMonadNotations.
   Declare Scope ec_monad_scope.
   Delimit Scope ec_monad_scope with ec_monad.
