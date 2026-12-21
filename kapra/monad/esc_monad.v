@@ -72,18 +72,6 @@ Definition callcc {E S R A B} (f : (A -> esc_monad E S R B) -> esc_monad E S R A
 Definition callcc' {E S R A B} (f : (A -> esc_monad E S R B) -> esc_monad E S R A) : esc_monad E S R A :=
   ESCMonad (fun s h k => run_esc_monad (f (fun x => ESCMonad (fun s _ _ => k x s))) s h k).
 
-Definition map_state {E S R A B} (f : A * S -> B * S) (m : esc_monad E S R A) : esc_monad E S R B :=
-  ESCMonad (fun s h k => run_esc_monad m s h (fun x s => let (y, s) := f (x, s) in k y s)).
-
-Definition with_state {E S R A} (f : S -> S) (m : esc_monad E S R A) : esc_monad E S R A :=
-  ESCMonad (fun s => run_esc_monad m (f s)).
-
-Definition map_cont {E S R A} (f : R -> R) (m : esc_monad E S R A) : esc_monad E S R A :=
-  ESCMonad (fun s h k => f (run_esc_monad m s h k)).
-
-Definition with_cont {E S R A B} (f : (B -> R) -> A -> R) (m : esc_monad E S R A) : esc_monad E S R B :=
-  ESCMonad (fun s h k => run_esc_monad m s h (fun x s => f (fun y => k y s) x)).
-
 Module ESCMonadNotations.
   Declare Scope esc_monad_scope.
   Delimit Scope esc_monad_scope with esc_monad.

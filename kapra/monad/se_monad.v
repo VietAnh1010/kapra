@@ -115,6 +115,14 @@ Definition try {S E E' A} (m : se_monad S E A) : se_monad S E' (E + A) :=
        | PEPure x s => PEPure (inr x) s
        end).
 
+Definition map_error {S E E' A} (f : E -> E') (m : se_monad S E A) : se_monad S E' A :=
+  SEMonad
+    (fun s =>
+       match run_se_monad m s with
+       | PEThrow e => PEThrow (f e)
+       | PEPure x s => PEPure x s
+       end).
+
 Definition finally {S E A B} (m1 : se_monad S E A) (m2 : se_monad S E B) : se_monad S E A :=
   SEMonad
     (fun s =>
@@ -130,25 +138,6 @@ Definition finally {S E A B} (m1 : se_monad S E A) (m2 : se_monad S E B) : se_mo
            | PEPure _ s => PEPure x s
            end
        end).
-
-Definition map_error {S E E' A} (f : E -> E') (m : se_monad S E A) : se_monad S E' A :=
-  SEMonad
-    (fun s =>
-       match run_se_monad m s with
-       | PEThrow e => PEThrow (f e)
-       | PEPure x s => PEPure x s
-       end).
-
-Definition map_state {S E A B} (f : A * S -> B * S) (m : se_monad S E A) : se_monad S E B :=
-  SEMonad
-    (fun s =>
-       match run_se_monad m s with
-       | PEThrow e => PEThrow e
-       | PEPure x s => let (y, s) := f (x, s) in PEPure y s
-       end).
-
-Definition with_state {S E A} (f : S -> S) (m : se_monad S E A) : se_monad S E A :=
-  SEMonad (fun s => run_se_monad m (f s)).
 
 Module SEMonadNotations.
   Declare Scope se_monad_scope.

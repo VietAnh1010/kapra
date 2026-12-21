@@ -80,20 +80,6 @@ Definition gets {R E S A} (f : S -> A) : ces_monad R E S A :=
 Definition modify {R E S} (f : S -> S) : ces_monad R E S unit :=
   CESMonad (fun k s => k tt (f s)).
 
-Definition map_cont {R E S A} (f : R -> R) (m : ces_monad R E S A) : ces_monad R E S A :=
-  CESMonad
-    (fun k s =>
-       match run_ces_monad m k s with
-       | EPThrow e s => EPThrow e s
-       | EPPure x s => EPPure (f x) s
-       end).
-
-Definition map_state {R E S A B} (f : A * S -> B * S) (m : ces_monad R E S A) : ces_monad R E S B :=
-  CESMonad (fun k => run_ces_monad m (fun x s => let (y, s) := f (x, s) in k y s)).
-
-Definition with_state {R E S A} (f : S -> S) (m : ces_monad R E S A) : ces_monad R E S A :=
-  CESMonad (fun k s => run_ces_monad m k (f s)).
-
 Module CESMonadNotations.
   Declare Scope ces_monad_scope.
   Delimit Scope ces_monad_scope with ces_monad.

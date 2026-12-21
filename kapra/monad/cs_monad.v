@@ -52,15 +52,6 @@ Definition gets {R S A} (f : S -> A) : cs_monad R S A :=
 Definition modify {R S} (f : S -> S) : cs_monad R S unit :=
   CSMonad (fun k s => k tt (f s)).
 
-Definition map_cont {R S A} (f : R -> R) (m : cs_monad R S A) : cs_monad R S A :=
-  CSMonad (fun k s => let (x, s) := run_cs_monad m k s in (f x, s)).
-
-Definition map_state {R S A B} (f : A * S -> B * S) (m : cs_monad R S A) : cs_monad R S B :=
-  CSMonad (fun k => run_cs_monad m (fun x s => let (y, s) := f (x, s) in k y s)).
-
-Definition with_state {R S A} (f : S -> S) (m : cs_monad R S A) : cs_monad R S A :=
-  CSMonad (fun k s => run_cs_monad m k (f s)).
-
 Module CSMonadNotations.
   Declare Scope cs_monad_scope.
   Delimit Scope cs_monad_scope with cs_monad.

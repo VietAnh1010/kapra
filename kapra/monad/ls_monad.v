@@ -223,25 +223,6 @@ Definition gets {S A} (f : S -> A) : ls_monad S A :=
 Definition modify {S} (f : S -> S) : ls_monad S unit :=
   LSMonad (fun s => LSCons tt empty (f s)).
 
-Fixpoint map_state {S A B} (f : A * S -> B * S) (m : ls_monad S A) : ls_monad S B :=
-  LSMonad
-    (fun s =>
-       match next_ls_step m s with
-       | LSEmpty s => LSEmpty s
-       | LSCons x m' s => let (y, s) := f (x, s) in LSCons y (map_state f m') s
-       end).
-
-Fixpoint with_state {S A} (f : S -> S) (m : ls_monad S A) : ls_monad S A :=
-  LSMonad
-    (fun s =>
-       match next_ls_step m (f s) with
-       | LSEmpty s => LSEmpty s
-       | LSCons x m' s => LSCons x (with_state f m') s
-       end).
-
-Definition with_state' {S A} (f : S -> S) (m : ls_monad S A) : ls_monad S A :=
-  LSMonad (fun s => next_ls_step m (f s)).
-
 Module LSMonadNotations.
   Declare Scope ls_monad_scope.
   Delimit Scope ls_monad_scope with ls_monad.

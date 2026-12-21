@@ -162,18 +162,6 @@ Definition gets {E S A} (f : S -> A) : oes_monad E S A :=
 Definition modify {E S} (f : S -> S) : oes_monad E S unit :=
   OESMonad (fun s => OEPPure tt (f s)).
 
-Definition map_state {E S A B} (f : A * S -> B * S) (m : oes_monad E S A) : oes_monad E S B :=
-  OESMonad
-    (fun s =>
-       match run_oes_monad m s with
-       | OEPEmpty s => OEPEmpty s
-       | OEPThrow e s => OEPThrow e s
-       | OEPPure x s => let (y, s) := f (x, s) in OEPPure y s
-       end).
-
-Definition with_state {E S A} (f : S -> S) (m : oes_monad E S A) : oes_monad E S A :=
-  OESMonad (fun s => run_oes_monad m (f s)).
-
 Module OESMonadNotations.
   Declare Scope oes_monad_scope.
   Delimit Scope oes_monad_scope with oes_monad.

@@ -139,17 +139,6 @@ Definition gets {E S A} (f : S -> A) : es_monad E S A :=
 Definition modify {E S} (f : S -> S) : es_monad E S unit :=
   ESMonad (fun s => EPPure tt (f s)).
 
-Definition map_state {E S A B} (f : A * S -> B * S) (m : es_monad E S A) : es_monad E S B :=
-  ESMonad
-    (fun s =>
-       match run_es_monad m s with
-       | EPThrow e s => EPThrow e s
-       | EPPure x s => let (y, s) := f (x, s) in EPPure y s
-       end).
-
-Definition with_state {E S A} (f : S -> S) (m : es_monad E S A) : es_monad E S A :=
-  ESMonad (fun s => run_es_monad m (f s)).
-
 Module ESMonadNotations.
   Declare Scope es_monad_scope.
   Delimit Scope es_monad_scope with es_monad.

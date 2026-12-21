@@ -40,12 +40,6 @@ Definition gets {S A} (f : S -> A) : state S A :=
 Definition modify {S} (f : S -> S) : state S unit :=
   State (fun s => (tt, f s)).
 
-Definition with_state {S A} (f : S -> S) (m : state S A) : state S A :=
-  State (fun s => run_state m (f s)).
-
-Definition map_state {S A B} (f : A * S -> B * S) (m : state S A) : state S B :=
-  State (fun s => f (run_state m s)).
-
 Module StateNotations.
   Declare Scope state_scope.
   Delimit Scope state_scope with state.

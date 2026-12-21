@@ -52,18 +52,6 @@ Definition callcc {S R A B} (f : (A -> sc_monad S R B) -> sc_monad S R A) : sc_m
 Definition callcc' {S R A B} (f : (A -> sc_monad S R B) -> sc_monad S R A) : sc_monad S R A :=
   SCMonad (fun s k => run_sc_monad (f (fun x => SCMonad (fun s _ => k x s))) s k).
 
-Definition map_state {S R A B} (f : A * S -> B * S) (m : sc_monad S R A) : sc_monad S R B :=
-  SCMonad (fun s k => run_sc_monad m s (fun x s => let (y, s) := f (x, s) in k y s)).
-
-Definition with_state {S R A} (f : S -> S) (m : sc_monad S R A) : sc_monad S R A :=
-  SCMonad (fun s => run_sc_monad m (f s)).
-
-Definition map_cont {S R A} (f : R -> R) (m : sc_monad S R A) : sc_monad S R A :=
-  SCMonad (fun s k => f (run_sc_monad m s k)).
-
-Definition with_cont {S R A B} (f : (B -> R) -> A -> R) (m : sc_monad S R A) : sc_monad S R B :=
-  SCMonad (fun s k => run_sc_monad m s (fun x s => f (fun y => k y s) x)).
-
 Module SCMonadNotations.
   Declare Scope sc_monad_scope.
   Delimit Scope sc_monad_scope with sc_monad.
