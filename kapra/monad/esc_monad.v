@@ -39,17 +39,14 @@ Definition except {E S R A} (m : E + A) : esc_monad E S R A :=
        | inr x => k x s
        end).
 
-Definition catch {E S R A} (m : esc_monad E S R A) (f : E -> esc_monad E S R A) : esc_monad E S R A :=
+Definition catch {E E' S R A} (m : esc_monad E S R A) (f : E -> esc_monad E' S R A) : esc_monad E' S R A :=
   ESCMonad (fun s h k => run_esc_monad m s (fun e s => run_esc_monad (f e) s h k) k).
 
-Definition try {E S R A} (m : esc_monad E S R A) : esc_monad E S R (E + A) :=
+Definition try {E E' S R A} (m : esc_monad E S R A) : esc_monad E' S R (E + A) :=
   ESCMonad (fun s _ k => run_esc_monad m s (fun e => k (inl e)) (fun x => k (inr x))).
 
-Definition finally {E S R A B} (m1 : esc_monad E S R A) (m2 : esc_monad E S R B) : esc_monad E S R A :=
-  ESCMonad (fun s h k => run_esc_monad m1 s (fun e s => run_esc_monad m2 s h (fun _ => h e)) (fun x s => run_esc_monad m2 s h (fun _ => k x))).
-
-Definition combine {E S R A} (m1 m2 : esc_monad E S R A) : esc_monad E S R A :=
-  ESCMonad (fun s h k => run_esc_monad m1 s (fun _ s => run_esc_monad m2 s h k) k).
+Definition map_error {E E' S R A} (f : E -> E') (m : esc_monad E S R A) : esc_monad E' S R A :=
+  ESCMonad (fun s h => run_esc_monad m s (fun e => h (f e))).
 
 Definition get {E S R} : esc_monad E S R S :=
   ESCMonad (fun s _ k => k s s).
@@ -75,24 +72,6 @@ Definition callcc {E S R A B} (f : (A -> esc_monad E S R B) -> esc_monad E S R A
 Definition callcc' {E S R A B} (f : (A -> esc_monad E S R B) -> esc_monad E S R A) : esc_monad E S R A :=
   ESCMonad (fun s h k => run_esc_monad (f (fun x => ESCMonad (fun s _ _ => k x s))) s h k).
 
-Definition map_except {E E' S R A B} (f : E + A -> E' + B) (m : esc_monad E S R A) : esc_monad E' S R B :=
-  ESCMonad
-    (fun s h k =>
-       run_esc_monad m s
-         (fun e s =>
-            match f (inl e) with
-            | inl e => h e s
-            | inr x => k x s
-            end)
-         (fun x s =>
-            match f (inr x) with
-            | inl e => h e s
-            | inr y => k y s
-            end)).
-
-Definition with_except {E E' S R A} (f : E -> E') (m : esc_monad E S R A) : esc_monad E' S R A :=
-  ESCMonad (fun s h => run_esc_monad m s (fun e => h (f e))).
-
 Definition map_state {E S R A B} (f : A * S -> B * S) (m : esc_monad E S R A) : esc_monad E S R B :=
   ESCMonad (fun s h k => run_esc_monad m s h (fun x s => let (y, s) := f (x, s) in k y s)).
 
@@ -116,7 +95,6 @@ Module ESCMonadNotations.
   Notation "m1 <* m2" := (seq_left m1 m2) (at level 55, left associativity) : esc_monad_scope.
   Notation "m1 *> m2" := (seq_right m1 m2) (at level 55, left associativity) : esc_monad_scope.
   Notation "m >>= f" := (bind m f) (at level 50, left associativity) : esc_monad_scope.
-  Notation "m1 <|> m2" := (combine m1 m2) (at level 55, left associativity) : esc_monad_scope.
 
   Notation "let+ x := m 'in' k" := (map (fun x => k) m) (at level 200, x binder, right associativity) : esc_monad_scope.
   Notation "let* x := m 'in' k" := (bind m (fun x => k)) (at level 200, x binder, right associativity) : esc_monad_scope.

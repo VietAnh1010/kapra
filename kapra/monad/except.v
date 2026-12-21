@@ -60,43 +60,22 @@ Definition join {E A} (m : except E (except E A)) : except E A :=
 Definition throw {E A} (e : E) : except E A :=
   Except (inl e).
 
-Definition catch {E A} (m : except E A) (f : E -> except E A) : except E A :=
+Definition catch {E E' A} (m : except E A) (f : E -> except E' A) : except E' A :=
   Except match run_except m with
     | inl e => run_except (f e)
     | inr x => inr x
     end.
 
-Definition try {E A} (m : except E A) : except E (E + A) :=
+Definition try {E E' A} (m : except E A) : except E' (E + A) :=
   Except (inr (run_except m)).
 
 Definition finally {E A B} (m1 : except E A) (m2 : except E B) : except E A :=
-  Except
-    (let m := run_except m1 in
-     match run_except m2 with
-     | inl e => inl e
-     | inr _ => m
-     end).
-
-Definition on {E A B} (m1 : except E A) (m2 : except E B) : except E A :=
-  Except match run_except m1 with
-    | inl e1 =>
-        match run_except m2 with
-        | inl e2 => inl e2
-        | inr _ => inl e1
-        end
-    | inr x => inr x
+  Except match run_except m2 with
+    | inl e => inl e
+    | inr _ => run_except m1
     end.
 
-Definition combine {E A} (m1 m2 : except E A) : except E A :=
-  Except match run_except m1 with
-    | inl _ => run_except m2
-    | inr x => inr x
-    end.
-
-Definition map_except {E E' A B} (f : E + A -> E' + B) (m : except E A) : except E' B :=
-  Except (f (run_except m)).
-
-Definition with_except {E E' A} (f : E -> E') (m : except E A) : except E' A :=
+Definition map_error {E E' A} (f : E -> E') (m : except E A) : except E' A :=
   Except match run_except m with
     | inl e => inl (f e)
     | inr x => inr x
@@ -113,7 +92,6 @@ Module ExceptNotations.
   Notation "m1 <* m2" := (seq_left m1 m2) (at level 55, left associativity) : except_scope.
   Notation "m1 *> m2" := (seq_right m1 m2) (at level 55, left associativity) : except_scope.
   Notation "m >>= f" := (bind m f) (at level 50, left associativity) : except_scope.
-  Notation "m1 <|> m2" := (combine m1 m2) (at level 55, left associativity) : except_scope.
 
   Notation "let+ x := m 'in' k" := (map (fun x => k) m) (at level 200, x binder, right associativity) : except_scope.
   Notation "let* x := m 'in' k" := (bind m (fun x => k)) (at level 200, x binder, right associativity) : except_scope.

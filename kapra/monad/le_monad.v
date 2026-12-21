@@ -186,7 +186,7 @@ Definition except {E A} (m : E + A) : le_monad E A :=
   | inr x => LECons x LEEmpty
   end.
 
-Fixpoint catch {E A} (m : le_monad E A) (f : E -> le_monad E A) : le_monad E A :=
+Fixpoint catch {E E' A} (m : le_monad E A) (f : E -> le_monad E' A) : le_monad E' A :=
   match m with
   | LEThrow e => f e
   | LEEmpty => LEEmpty
@@ -200,33 +200,18 @@ Definition catch' {E A} (m : le_monad E A) (f : E -> le_monad E A) : le_monad E 
   | LECons x m' => LECons x m'
   end.
 
-Fixpoint try {E A} (m : le_monad E A) : le_monad E (E + A) :=
+Fixpoint try {E E' A} (m : le_monad E A) : le_monad E' (E + A) :=
   match m with
   | LEThrow e => LECons (inl e) LEEmpty
   | LEEmpty => LEEmpty
   | LECons x m' => LECons (inr x) (try m')
   end.
 
-Fixpoint map_except {E E' A B} (f : E + A -> E' + B) (m : le_monad E A) : le_monad E' B :=
-  match m with
-  | LEThrow e =>
-      match f (inl e) with
-      | inl e => LEThrow e
-      | inr x => LECons x LEEmpty
-      end
-  | LEEmpty => LEEmpty
-  | LECons x m' =>
-      match f (inr x) with
-      | inl e => LEThrow e
-      | inr y => LECons y (map_except f m')
-      end
-  end.
-
-Fixpoint with_except {E E' A} (f : E -> E') (m : le_monad E A) : le_monad E' A :=
+Fixpoint map_error {E E' A} (f : E -> E') (m : le_monad E A) : le_monad E' A :=
   match m with
   | LEThrow e => LEThrow (f e)
   | LEEmpty => LEEmpty
-  | LECons x m' => LECons x (with_except f m')
+  | LECons x m' => LECons x (map_error f m')
   end.
 
 Module LEMonadNotations.

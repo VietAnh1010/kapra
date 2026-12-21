@@ -108,7 +108,7 @@ Definition except {R E S A} (m : E + A) : res_monad R E S A :=
        | inr x => EPPure x s
        end).
 
-Definition catch {R E S A} (m : res_monad R E S A) (f : E -> res_monad R E S A) : res_monad R E S A :=
+Definition catch {R E E' S A} (m : res_monad R E S A) (f : E -> res_monad R E' S A) : res_monad R E' S A :=
   RESMonad
     (fun r s =>
        match run_res_monad m r s with
@@ -116,12 +116,20 @@ Definition catch {R E S A} (m : res_monad R E S A) (f : E -> res_monad R E S A) 
        | EPPure x s => EPPure x s
        end).
 
-Definition try {R E S A} (m : res_monad R E S A) : res_monad R E S (E + A) :=
+Definition try {R E E' S A} (m : res_monad R E S A) : res_monad R E' S (E + A) :=
   RESMonad
     (fun r s =>
        match run_res_monad m r s with
        | EPThrow e s => EPPure (inl e) s
        | EPPure x s => EPPure (inr x) s
+       end).
+
+Definition map_error {R E E' S A} (f : E -> E') (m : res_monad R E S A) : res_monad R E' S A :=
+  RESMonad
+    (fun r s =>
+       match run_res_monad m r s with
+       | EPThrow e s => EPThrow (f e) s
+       | EPPure x s => EPPure x s
        end).
 
 Definition finally {R E S A B} (m1 : res_monad R E S A) (m2 : res_monad R E S B) : res_monad R E S A :=
@@ -140,38 +148,6 @@ Definition finally {R E S A B} (m1 : res_monad R E S A) (m2 : res_monad R E S B)
            end
        end).
 
-Definition combine {R E S A} (m1 m2 : res_monad R E S A) : res_monad R E S A :=
-  RESMonad
-    (fun r s =>
-       match run_res_monad m1 r s with
-       | EPThrow _ s => run_res_monad m2 r s
-       | EPPure x s => EPPure x s
-       end).
-
-Definition map_except {R E E' S A B} (f : E + A -> E' + B) (m : res_monad R E S A) : res_monad R E' S B :=
-  RESMonad
-    (fun r s =>
-       match run_res_monad m r s with
-       | EPThrow e s =>
-           match f (inl e) with
-           | inl e => EPThrow e s
-           | inr x => EPPure x s
-           end
-       | EPPure x s =>
-           match f (inr x) with
-           | inl e => EPThrow e s
-           | inr y => EPPure y s
-           end
-       end).
-
-Definition with_except {R E E' S A} (f : E -> E') (m : res_monad R E S A) : res_monad R E' S A :=
-  RESMonad
-    (fun r s =>
-       match run_res_monad m r s with
-       | EPThrow e s => EPThrow (f e) s
-       | EPPure x s => EPPure x s
-       end).
-
 Module RESMonadNotations.
   Declare Scope res_monad_scope.
   Delimit Scope res_monad_scope with res_monad.
@@ -183,7 +159,6 @@ Module RESMonadNotations.
   Notation "m1 <* m2" := (seq_left m1 m2) (at level 55, left associativity) : res_monad_scope.
   Notation "m1 *> m2" := (seq_right m1 m2) (at level 55, left associativity) : res_monad_scope.
   Notation "m >>= f" := (bind m f) (at level 50, left associativity) : res_monad_scope.
-  Notation "m1 <|> m2" := (combine m1 m2) (at level 55, left associativity) : res_monad_scope.
 
   Notation "let+ x := m 'in' k" := (map (fun x => k) m) (at level 200, x binder, right associativity) : res_monad_scope.
   Notation "let* x := m 'in' k" := (bind m (fun x => k)) (at level 200, x binder, right associativity) : res_monad_scope.

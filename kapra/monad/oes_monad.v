@@ -96,7 +96,7 @@ Definition except {E S A} (m : E + A) : oes_monad E S A :=
        | inr x => OEPPure x s
        end).
 
-Definition catch {E S A} (m : oes_monad E S A) (f : E -> oes_monad E S A) : oes_monad E S A :=
+Definition catch {E E' S A} (m : oes_monad E S A) (f : E -> oes_monad E' S A) : oes_monad E' S A :=
   OESMonad
     (fun s =>
        match run_oes_monad m s with
@@ -105,13 +105,46 @@ Definition catch {E S A} (m : oes_monad E S A) (f : E -> oes_monad E S A) : oes_
        | OEPPure x s => OEPPure x s
        end).
 
-Definition try {E S A} (m : oes_monad E S A) : oes_monad E S (E + A) :=
+Definition try {E E' S A} (m : oes_monad E S A) : oes_monad E' S (E + A) :=
   OESMonad
     (fun s =>
        match run_oes_monad m s with
        | OEPEmpty s => OEPEmpty s
        | OEPThrow e s => OEPPure (inl e) s
        | OEPPure x s => OEPPure (inr x) s
+       end).
+
+Definition map_error {E E' S A} (f : E -> E') (m : oes_monad E S A) : oes_monad E' S A :=
+  OESMonad
+    (fun s =>
+       match run_oes_monad m s with
+       | OEPEmpty s => OEPEmpty s
+       | OEPThrow e s => OEPThrow (f e) s
+       | OEPPure x s => OEPPure x s
+       end).
+
+Definition finally {E S A B} (m1 : oes_monad E S A) (m2 : oes_monad E S B) : oes_monad E S A :=
+  OESMonad
+    (fun s =>
+       match run_oes_monad m1 s with
+       | OEPEmpty s =>
+           match run_oes_monad m2 s with
+           | OEPEmpty s => OEPEmpty s
+           | OEPThrow e s => OEPThrow e s
+           | OEPPure _ s => OEPEmpty s
+           end
+       | OEPThrow e1 s =>
+           match run_oes_monad m2 s with
+           | OEPEmpty s => OEPEmpty s
+           | OEPThrow e2 s => OEPThrow e2 s
+           | OEPPure _ s => OEPThrow e1 s
+           end
+       | OEPPure x s =>
+           match run_oes_monad m2 s with
+           | OEPEmpty s => OEPEmpty s
+           | OEPThrow e s => OEPThrow e s
+           | OEPPure _ s => OEPPure x s
+           end
        end).
 
 Definition get {E S} : oes_monad E S S :=
@@ -140,32 +173,6 @@ Definition map_state {E S A B} (f : A * S -> B * S) (m : oes_monad E S A) : oes_
 
 Definition with_state {E S A} (f : S -> S) (m : oes_monad E S A) : oes_monad E S A :=
   OESMonad (fun s => run_oes_monad m (f s)).
-
-Definition map_except {E E' S A B} (f : E + A -> E' + B) (m : oes_monad E S A) : oes_monad E' S B :=
-  OESMonad
-    (fun s =>
-       match run_oes_monad m s with
-       | OEPEmpty s => OEPEmpty s
-       | OEPThrow e s =>
-           match f (inl e) with
-           | inl e => OEPThrow e s
-           | inr x => OEPPure x s
-           end
-       | OEPPure x s =>
-           match f (inr x) with
-           | inl e => OEPThrow e s
-           | inr y => OEPPure y s
-           end
-       end).
-
-Definition with_except {E E' S A} (f : E -> E') (m : oes_monad E S A) : oes_monad E' S A :=
-  OESMonad
-    (fun s =>
-       match run_oes_monad m s with
-       | OEPEmpty s => OEPEmpty s
-       | OEPThrow e s => OEPThrow (f e) s
-       | OEPPure x s => OEPPure x s
-       end).
 
 Module OESMonadNotations.
   Declare Scope oes_monad_scope.
