@@ -85,6 +85,15 @@ Definition join {E S A} (m : oes_monad E S (oes_monad E S A)) : oes_monad E S A 
 Definition empty {E S A} : oes_monad E S A :=
   OESMonad OEPEmpty.
 
+Definition combine {E S A} (m1 m2 : oes_monad E S A) : oes_monad E S A :=
+  OESMonad
+    (fun s =>
+       match run_oes_monad m1 s with
+       | OEPEmpty s => run_oes_monad m2 s
+       | OEPThrow e s => OEPThrow e s
+       | OEPPure x s => OEPPure x s
+       end).
+
 Definition throw {E S A} (e : E) : oes_monad E S A :=
   OESMonad (OEPThrow e).
 
@@ -173,6 +182,7 @@ Module OESMonadNotations.
   Notation "m1 <* m2" := (seq_left m1 m2) (at level 55, left associativity) : oes_monad_scope.
   Notation "m1 *> m2" := (seq_right m1 m2) (at level 55, left associativity) : oes_monad_scope.
   Notation "m >>= f" := (bind m f) (at level 50, left associativity) : oes_monad_scope.
+  Notation "m1 <|> m2" := (combine m1 m2) (at level 55, left associativity) : oes_monad_scope.
 
   Notation "let+ x := m 'in' k" := (map (fun x => k) m) (at level 200, x binder, right associativity) : oes_monad_scope.
   Notation "let* x := m 'in' k" := (bind m (fun x => k)) (at level 200, x binder, right associativity) : oes_monad_scope.
