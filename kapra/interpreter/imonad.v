@@ -1,6 +1,6 @@
 From kapra.core Require Import syntax.
 From kapra.monad Require except.
-From kapra.monad Require Import datatypes es_monad conversions.
+From kapra.monad Require Import datatypes es_monad.
 From kapra.interpreter Require Import error iheap.
 
 Local Unset Elimination Schemes.
@@ -25,13 +25,18 @@ Definition ivh_monad : Type -> Type := es_monad val iheap.
 Definition irh_monad : Type -> Type := es_monad irequest iheap.
 
 Definition ivh_monad_to_irh_monad {A} : ivh_monad A -> irh_monad A :=
-  with_except IRRaise.
+  map_error IRRaise.
 
 Definition irh_monad_to_ivh_monad {A} : irh_monad A -> ivh_monad A :=
-  with_except irequest_to_val.
+  map_error irequest_to_val.
 
-Definition iv_monad_to_ivh_monad {A} : iv_monad A -> ivh_monad A :=
-  except_to_es_monad.
+Definition iv_monad_to_ivh_monad {A} (m : iv_monad A) : ivh_monad A :=
+  ESMonad
+    (fun h =>
+       match except.run_except m with
+       | inl v => EPThrow v h
+       | inr x => EPPure x h
+       end).
 
 Definition iv_monad_to_irh_monad {A} (m : iv_monad A) : irh_monad A :=
   ESMonad
