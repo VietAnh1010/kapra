@@ -96,14 +96,6 @@ Proof.
     reflexivity.
 Qed.
 
-Lemma next_ls_step_with_state {S A} (f : S -> S) (m : ls_monad S A) (s : S) :
-  next_ls_step (with_state f m) s =
-  match next_ls_step m (f s) with
-  | LSEmpty s => LSEmpty s
-  | LSCons x m' s => LSCons x (with_state f m') s
-  end.
-Proof. destruct m as [m]. cbn. reflexivity. Qed.
-
 Lemma split_empty {S A} :
   split (@empty S A) = pure None.
 Proof. cbv. reflexivity. Qed.
@@ -357,36 +349,4 @@ Proof. cbv. reflexivity. Qed.
 
 Lemma put_put {S} (s1 s2 : S) :
   seq_right (put s1) (put s2) = put s2.
-Proof. cbv. reflexivity. Qed.
-
-Lemma with_state_id {S A} (m : ls_monad S A) :
-  with_state (fun s => s) m = m.
-Proof.
-  revert m. fix IH 1. intros m.
-  apply ls_monad_extensionality. intros s.
-  rewrite -> next_ls_step_with_state.
-  destruct (next_ls_step m s) as [s' | x m' s'].
-  - reflexivity.
-  - rewrite -> IH. reflexivity.
-Qed.
-
-Lemma with_state_comp {S A} (f g : S -> S) (m : ls_monad S A) :
-  with_state (fun s => f (g s)) m = with_state g (with_state f m).
-Proof.
-  revert m. fix IH 1. intros m.
-  apply ls_monad_extensionality. intros s.
-  rewrite -> next_ls_step_with_state.
-  rewrite -> next_ls_step_with_state.
-  rewrite -> next_ls_step_with_state.
-  destruct (next_ls_step m (f (g s))) as [s' | x m' s'].
-  - reflexivity.
-  - rewrite -> IH. reflexivity.
-Qed.
-
-Lemma with_state'_id {S A} (m : ls_monad S A) :
-  with_state' (fun s => s) m = m.
-Proof. cbv. destruct m as [m]. reflexivity. Qed.
-
-Lemma with_state'_comp {S A} (f g : S -> S) (m : ls_monad S A) :
-  with_state' (fun s => f (g s)) m = with_state' g (with_state' f m).
 Proof. cbv. reflexivity. Qed.

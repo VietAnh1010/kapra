@@ -96,7 +96,7 @@ Proof.
     reflexivity.
 Qed.
 
-Lemma next_lr_step_local {R A} (f : R -> R) (m : lr_monad R A) (r : R) :
+Lemma next_lr_step_local {R' R A} (f : R' -> R) (m : lr_monad R A) (r : R') :
   next_lr_step (local f m) r =
   match next_lr_step m (f r) with
   | LREmpty => LREmpty
@@ -362,7 +362,7 @@ Proof.
   - rewrite -> IH. reflexivity.
 Qed.
 
-Lemma local_comp {R A} (f g : R -> R) (m : lr_monad R A) :
+Lemma local_comp {R'' R' R A} (f : R' -> R) (g : R'' -> R') (m : lr_monad R A) :
   local (fun r => f (g r)) m = local g (local f m).
 Proof.
   revert m. fix IH 1. intros m.

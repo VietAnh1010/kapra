@@ -286,15 +286,15 @@ Lemma bind_throw {E A B} (e : E) (f : A -> le_monad E B) :
   bind (throw e) f = throw e.
 Proof. cbv. reflexivity. Qed.
 
-Lemma catch_empty {E A} (f : E -> le_monad E A) :
+Lemma catch_empty {E E' A} (f : E -> le_monad E' A) :
   catch empty f = empty.
 Proof. cbv. reflexivity. Qed.
 
-Lemma catch_pure {E A} (x : A) (f : E -> le_monad E A) :
+Lemma catch_pure {E E' A} (x : A) (f : E -> le_monad E' A) :
   catch (pure x) f = pure x.
 Proof. cbv. reflexivity. Qed.
 
-Lemma catch_throw_l {E A} (e : E) (f : E -> le_monad E A) :
+Lemma catch_throw_l {E E' A} (e : E) (f : E -> le_monad E' A) :
   catch (throw e) f = f e.
 Proof. cbv. reflexivity. Qed.
 
@@ -307,7 +307,7 @@ Proof.
   - cbn. rewrite -> IHm'. reflexivity.
 Qed.
 
-Lemma catch_assoc {E A} (m : le_monad E A) (f g : E -> le_monad E A) :
+Lemma catch_assoc {E E' E'' A} (m : le_monad E A) (f : E -> le_monad E' A) (g : E' -> le_monad E'' A) :
   catch (catch m f) g = catch m (fun e => catch (f e) g).
 Proof.
   induction m as [e | | x m' IHm'].
