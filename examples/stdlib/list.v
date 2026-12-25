@@ -112,6 +112,12 @@ Example List :=
        in
        "go" "xs"
      in
+     let fix "concat" "xss" :=
+       match "xss" with
+       | [] => []
+       | "xs" :: "xss'" => "append" ("xs", by ("concat" "xss'"))
+       end
+     in
      let fix "reverse_append" ("xs", "ys") :=
        match "xs" with
        | [] => "ys"
@@ -165,6 +171,7 @@ Example List :=
       ; "filter"
       ; "filter_map"
       ; "append"
+      ; "concat"
       ; "reverse_append"
       ; "reverse"
       ; "length"
